@@ -7,10 +7,16 @@ import (
 )
 
 type Link struct{ Label, URL string }
+type Document struct {
+	Link
+	Body string `json:",omitempty"`
+}
+
 type Item struct {
 	ID, Name, Description, Group, Logo, Notes string
 	Tags                                      []string
-	Links, Docs                               []Link
+	Links                                     []Link
+	Docs                                      []Document
 	Star                                      bool
 	Version                                   int
 }
@@ -30,8 +36,13 @@ func (i Item) Valid() bool {
 	if i.Logo != "" && !ValidURL(i.Logo) && !image.MatchString(i.Logo) {
 		return false
 	}
-	for _, l := range append(i.Links[:len(i.Links):len(i.Links)], i.Docs...) {
+	for _, l := range i.Links {
 		if !ValidURL(l.URL) || strings.TrimSpace(l.Label) == "" {
+			return false
+		}
+	}
+	for _, d := range i.Docs {
+		if !ValidURL(d.URL) || strings.TrimSpace(d.Label) == "" {
 			return false
 		}
 	}

@@ -48,6 +48,7 @@ func Handler(store *storage.Store, host string, identity Identity, preview http.
 		}
 	}
 	mux.HandleFunc("GET /api/items", protect(list))
+	mux.HandleFunc("POST /api/search", protect(searchCollection))
 	mux.HandleFunc("PUT /api/items", protect(save))
 	mux.HandleFunc("DELETE /api/items/{id}/{version}", protect(remove))
 	mux.HandleFunc("POST /api/preview", protect(func(w http.ResponseWriter, r *http.Request, _ storage.Collection) error {

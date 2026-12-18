@@ -18,6 +18,7 @@ export function Editor({
     [msg, say] = useState(""),
     [deleting, confirm] = useState(false);
   const [tags, tag] = useState(i.Tags.join(", "));
+  const [expanded, expand] = useState<number>();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();
@@ -50,60 +51,91 @@ export function Editor({
           </button>
         </div>
         {rows.map((l, n) => (
-          <div key={n} className="row">
-            {(["Label", "URL"] as const).map((f) => (
-              <input
-                key={f}
-                required
-                pattern={f === "URL" ? "https?://.+" : ".*\\S.*"}
-                type={f === "URL" ? "url" : "text"}
-                aria-label={k + f + n}
-                placeholder={
-                  f === "URL" ? "https://…" : isDoc ? "文档名称" : "环境名称"
-                }
-                value={l[f]}
-                onChange={(e) =>
-                  patch({
-                    [k]: rows.map((x, j) =>
-                      n === j ? { ...x, [f]: e.target.value } : x,
-                    ),
-                  })
-                }
-              />
-            ))}
-            {!n && !isDoc ? (
-              !demo && (
-                <button
-                  title="解析网址"
-                  type="button"
-                  onClick={() =>
-                    run(async () => {
-                      const data = await preview(l.URL);
-                      patch({
-                        Name: i.Name || data.Name || "",
-                        Description: i.Description || data.Description || "",
-                        Logo: i.Logo || data.Logo || "",
-                      });
-                      say(
-                        data.Name || data.Description || data.Logo
-                          ? "已尝试补全空白字段，请核对"
-                          : "页面未提供元数据",
-                      );
+          <div key={n}>
+            <div className="row">
+              {(["Label", "URL"] as const).map((f) => (
+                <input
+                  key={f}
+                  required
+                  pattern={f === "URL" ? "https?://.+" : ".*\\S.*"}
+                  type={f === "URL" ? "url" : "text"}
+                  aria-label={k + f + n}
+                  placeholder={
+                    f === "URL" ? "https://…" : isDoc ? "文档名称" : "环境名称"
+                  }
+                  value={l[f]}
+                  onChange={(e) =>
+                    patch({
+                      [k]: rows.map((x, j) =>
+                        n === j ? { ...x, [f]: e.target.value } : x,
+                      ),
                     })
                   }
+                />
+              ))}
+              {!n && !isDoc ? (
+                !demo && (
+                  <button
+                    title="解析网址"
+                    type="button"
+                    onClick={() =>
+                      run(async () => {
+                        const data = await preview(l.URL);
+                        patch({
+                          Name: i.Name || data.Name || "",
+                          Description: i.Description || data.Description || "",
+                          Logo: i.Logo || data.Logo || "",
+                        });
+                        say(
+                          data.Name || data.Description || data.Logo
+                            ? "已尝试补全空白字段，请核对"
+                            : "页面未提供元数据",
+                        );
+                      })
+                    }
+                  >
+                    <WandSparkles />
+                    解析
+                  </button>
+                )
+              ) : (
+                <button
+                  type="button"
+                  title="移除此行"
+                  onClick={() => patch({ [k]: rows.filter((_, j) => j !== n) })}
                 >
-                  <WandSparkles />
-                  解析
+                  <X />
                 </button>
-              )
-            ) : (
-              <button
-                type="button"
-                title="移除此行"
-                onClick={() => patch({ [k]: rows.filter((_, j) => j !== n) })}
-              >
-                <X />
-              </button>
+              )}
+            </div>
+            {isDoc && (
+              <div className="document-input">
+                <button
+                  type="button"
+                  aria-expanded={expanded === n}
+                  onClick={() => expand(expanded === n ? undefined : n)}
+                >
+                  {expanded === n
+                    ? "收起正文"
+                    : i.Docs[n].Body
+                      ? "编辑正文"
+                      : "添加正文"}
+                </button>
+                {expanded === n && (
+                  <textarea
+                    aria-label={"文档正文" + (n + 1)}
+                    placeholder="粘贴要检索的正文或摘录，保存在此资源中"
+                    value={i.Docs[n].Body ?? ""}
+                    onChange={(e) =>
+                      patch({
+                        Docs: i.Docs.map((d, j) =>
+                          j === n ? { ...d, Body: e.target.value } : d,
+                        ),
+                      })
+                    }
+                  />
+                )}
+              </div>
             )}
           </div>
         ))}

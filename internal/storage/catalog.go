@@ -26,6 +26,7 @@ type Store struct {
 	db       *sql.DB
 	postgres bool
 	scoped   bool
+	indexes  indexCache
 }
 
 func Open(ctx context.Context, driver, dsn string, scoped bool) (*Store, error) {
@@ -52,7 +53,7 @@ func Open(ctx context.Context, driver, dsn string, scoped bool) (*Store, error) 
 		return nil, err
 	}
 	db.SetMaxOpenConns(4)
-	store := &Store{db, driver == "postgres", scoped}
+	store := &Store{db: db, postgres: driver == "postgres", scoped: scoped}
 	// Preserve legacy personal collections. Never attach them to a first visitor.
 	ddl := "CREATE TABLE IF NOT EXISTS resources (id VARCHAR(36) PRIMARY KEY, version INTEGER NOT NULL, body " + column + " NOT NULL, created BIGINT NOT NULL)"
 	if scoped {

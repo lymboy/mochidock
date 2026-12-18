@@ -18,6 +18,27 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Session'}
         default: {$ref: '#/components/responses/Error'}
+  /search:
+    post:
+      operationId: search
+      description: Search actions and the authenticated collection. POST keeps search terms out of URL logs. Each resource yields its strongest match. The optional document index is zero-based.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: {type: string, minLength: 1, maxLength: 128, description: Up to 12 whitespace-separated terms}
+                limit: {type: integer, minimum: 1, maximum: 100, default: 20}
+      responses:
+        '200':
+          description: Actions and ranked resource matches. Total counts resources before limiting.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchResults'}
+        default: {$ref: '#/components/responses/Error'}
   /items:
     get:
       operationId: listItems
@@ -105,6 +126,37 @@ components:
       properties:
         Label: {type: string, minLength: 1}
         URL: {type: string, format: uri, pattern: '^https?://'}
+    Document:
+      allOf:
+        - {$ref: '#/components/schemas/Link'}
+        - type: object
+          properties:
+            Body: {type: string, description: Saved plain text, never fetched automatically}
+    SearchResults:
+      type: object
+      required: [actions, matches, total]
+      properties:
+        actions:
+          type: array
+          items:
+            type: object
+            required: [id, title]
+            properties:
+              id: {type: string, enum: [settings, create, favorites, theme, grid, tiles, list, export, account]}
+              title: {type: string}
+        matches:
+          type: array
+          items:
+            type: object
+            required: [id, version, title, field, snippet]
+            properties:
+              id: {type: string, format: uuid}
+              version: {type: integer}
+              title: {type: string}
+              field: {type: string}
+              snippet: {type: string}
+              document: {type: integer, minimum: 0}
+        total: {type: integer}
     Item:
       type: object
       required: [ID, Name, Description, Logo, Group, Notes, Tags, Links, Docs, Star, Version]
@@ -117,6 +169,6 @@ components:
         Notes: {type: string}
         Tags: {type: array, items: {type: string}}
         Links: {type: array, minItems: 1, items: {$ref: '#/components/schemas/Link'}}
-        Docs: {type: array, items: {$ref: '#/components/schemas/Link'}}
+        Docs: {type: array, items: {$ref: '#/components/schemas/Document'}}
         Star: {type: boolean}
         Version: {type: integer, minimum: 0}

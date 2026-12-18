@@ -4,6 +4,7 @@ type Schemas = components["schemas"];
 export type Item = Schemas["Item"];
 export type Link = Schemas["Link"];
 export type Session = Schemas["Session"];
+export type Results = Schemas["SearchResults"];
 
 let account: string | undefined;
 
@@ -11,6 +12,7 @@ async function request<T>(
   path: string,
   method = "GET",
   body?: string,
+  signal?: AbortSignal,
 ): Promise<T> {
   const response = await fetch(new URL("./api/" + path, window.location.href), {
     method,
@@ -18,10 +20,12 @@ async function request<T>(
     credentials: "same-origin",
     redirect: "error",
     cache: "no-store",
-    signal: AbortSignal.timeout(22000),
+    signal: signal ?? AbortSignal.timeout(22000),
     headers: {
       "X-Mochi": "1",
-      ...(method === "PUT" ? { "Content-Type": "application/json" } : {}),
+      ...(method === "PUT" || path === "search"
+        ? { "Content-Type": "application/json" }
+        : {}),
     },
   });
   if (response.status === 401 && account) {
@@ -49,6 +53,8 @@ export async function session() {
   return account;
 }
 export const remote = {
+  search: (query: string, signal: AbortSignal) =>
+    request<Results>("search", "POST", JSON.stringify({ query }), signal),
   list: () => request<Item[]>("items"),
   save: (i: Item, remove = false) =>
     remove

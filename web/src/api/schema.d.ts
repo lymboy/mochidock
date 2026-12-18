@@ -20,6 +20,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Search actions and the authenticated collection. POST keeps search terms out of URL logs. Each resource yields its strongest match. The optional document index is zero-based. */
+        post: operations["search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items": {
         parameters: {
             query?: never;
@@ -88,6 +105,27 @@ export interface components {
             /** Format: uri */
             URL: string;
         };
+        Document: components["schemas"]["Link"] & {
+            /** @description Saved plain text */
+            Body?: string;
+        };
+        SearchResults: {
+            actions: {
+                /** @enum {string} */
+                id: "settings" | "create" | "favorites" | "theme" | "grid" | "tiles" | "list" | "export" | "account";
+                title: string;
+            }[];
+            matches: {
+                /** Format: uuid */
+                id: string;
+                version: number;
+                title: string;
+                field: string;
+                snippet: string;
+                document?: number;
+            }[];
+            total: number;
+        };
         Item: {
             /** Format: uuid */
             ID: string;
@@ -98,7 +136,7 @@ export interface components {
             Notes: string;
             Tags: string[];
             Links: components["schemas"]["Link"][];
-            Docs: components["schemas"]["Link"][];
+            Docs: components["schemas"]["Document"][];
             Star: boolean;
             Version: number;
         };
@@ -137,6 +175,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Session"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Up to 12 whitespace-separated terms */
+                    query: string;
+                    /** @default 20 */
+                    limit?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Actions and ranked resource matches. Total counts resources before limiting. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
                 };
             };
             default: components["responses"]["Error"];
