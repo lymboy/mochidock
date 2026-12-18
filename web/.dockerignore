@@ -1,0 +1,10 @@
+*
+!index.html
+!*.ts
+!*.tsx
+!*.css
+!package*.json
+!tsconfig.json
+!public
+!src
+!nginx.conf

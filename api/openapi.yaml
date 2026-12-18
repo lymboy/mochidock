@@ -1,0 +1,122 @@
+openapi: 3.1.0
+info:
+  title: MochiDock
+  version: 1.0.0
+  description: Send X-Mochi 1 on each request. External mode also requires the browser session cookie on resource operations. The account path is managed by a separate identity service.
+servers:
+  - url: ./api
+security:
+  - client: []
+paths:
+  /session:
+    get:
+      operationId: session
+      responses:
+        '200':
+          description: Authentication mode and account page
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        default: {$ref: '#/components/responses/Error'}
+  /items:
+    get:
+      operationId: listItems
+      responses:
+        '200':
+          description: Current collection, most recent creation first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Item'}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      operationId: saveItem
+      description: Create at version zero or replace at the last observed version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Item'}
+      responses:
+        '200':
+          description: Saved resource with incremented version
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Item'}
+        '409': {description: Stale version}
+        default: {$ref: '#/components/responses/Error'}
+  /items/{id}/{version}:
+    delete:
+      operationId: deleteItem
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: version, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema: {type: boolean}
+        '409': {description: Stale version}
+        default: {$ref: '#/components/responses/Error'}
+  /preview:
+    post:
+      operationId: preview
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema: {type: string, format: uri, maxLength: 4096}
+      responses:
+        '200':
+          description: Suggested fields, empty when missing
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Preview'}
+        '422': {description: Unavailable or restricted destination}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    client: {type: apiKey, in: header, name: X-Mochi, description: Required value 1. This header is not a user credential.}
+  responses:
+    Error:
+      description: Failed request, including expired session (401) and unavailable identity provider (503)
+      content:
+        text/plain:
+          schema: {type: string}
+  schemas:
+    Session:
+      type: object
+      required: [mode]
+      properties:
+        mode: {type: string, enum: [personal, external]}
+        account: {type: string}
+    Preview:
+      type: object
+      required: [Name, Description, Logo]
+      properties:
+        Name: {type: string}
+        Description: {type: string}
+        Logo: {type: string}
+    Link:
+      type: object
+      required: [Label, URL]
+      properties:
+        Label: {type: string, minLength: 1}
+        URL: {type: string, format: uri, pattern: '^https?://'}
+    Item:
+      type: object
+      required: [ID, Name, Description, Logo, Group, Notes, Tags, Links, Docs, Star, Version]
+      properties:
+        ID: {type: string, format: uuid}
+        Name: {type: string, minLength: 1}
+        Description: {type: string}
+        Logo: {type: string}
+        Group: {type: string}
+        Notes: {type: string}
+        Tags: {type: array, items: {type: string}}
+        Links: {type: array, minItems: 1, items: {$ref: '#/components/schemas/Link'}}
+        Docs: {type: array, items: {$ref: '#/components/schemas/Link'}}
+        Star: {type: boolean}
+        Version: {type: integer, minimum: 0}

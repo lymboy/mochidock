@@ -1,0 +1,49 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite3, mysql, postgres]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Verify API contract and UI types
+        run: |
+          npm ci --prefix web
+          npm run check --prefix web
+          npx --yes openapi-typescript@7.13.0 api/openapi.yaml -o "$RUNNER_TEMP/schema.d.ts"
+          diff -u web/src/api/schema.d.ts "$RUNNER_TEMP/schema.d.ts"
+      - name: Check backend
+        run: docker run --volume "$PWD:/src:ro" --workdir /src golang:1.26-bookworm go vet ./...
+      - name: Start independent containers
+        env:
+          DB_DRIVER: ${{ matrix.database }}
+          COMPOSE_PROJECT_NAME: integration
+        run: |
+          set -eu
+          docker compose build
+          docker compose create web --no-build
+          if [ "$DB_DRIVER" = mysql ]; then
+            docker run -d --network integration_default --name db -e MYSQL_DATABASE=resources -e MYSQL_ROOT_PASSWORD=integration -e MYSQL_ROOT_HOST=% mysql:8.4
+            timeout 100 bash -c 'until docker exec db mysql -h127.0.0.1 -uroot -pintegration resources -e "select 1"; do sleep 2; done'
+            export DB_DSN='root:integration@tcp(db:3306)/resources?charset=utf8mb4'
+          elif [ "$DB_DRIVER" = postgres ]; then
+            docker run -d --network integration_default --name db -e POSTGRES_PASSWORD=integration postgres:17-alpine
+            timeout 90 bash -c 'until docker exec db pg_isready -h 127.0.0.1 -U postgres; do sleep 2; done'
+            export DB_DSN='postgres://postgres:integration@db:5432/postgres?sslmode=disable'
+          fi
+          docker compose up --no-build -d --wait --wait-timeout 90
+      - name: Browser journeys
+        run: |
+          node web/journey.mjs http://127.0.0.1:8088/
+          node web/hover.mjs http://127.0.0.1:8088/

@@ -1,0 +1,39 @@
+package catalog
+
+import (
+	"net/url"
+	"regexp"
+	"strings"
+)
+
+type Link struct{ Label, URL string }
+type Item struct {
+	ID, Name, Description, Group, Logo, Notes string
+	Tags                                      []string
+	Links, Docs                               []Link
+	Star                                      bool
+	Version                                   int
+}
+
+func ValidURL(s string) bool {
+	u, e := url.Parse(s)
+	return e == nil && u.Hostname() != "" && u.User == nil && (u.Scheme == "https" || u.Scheme == "http") && !strings.ContainsAny(s, "\\\r\n\t")
+}
+
+var uuid = regexp.MustCompile("^[a-f0-9-]{36}$")
+var image = regexp.MustCompile("^data:image/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$")
+
+func (i Item) Valid() bool {
+	if !uuid.MatchString(i.ID) || strings.TrimSpace(i.Name) == "" || len(i.Links) == 0 || i.Tags == nil || i.Docs == nil {
+		return false
+	}
+	if i.Logo != "" && !ValidURL(i.Logo) && !image.MatchString(i.Logo) {
+		return false
+	}
+	for _, l := range append(i.Links[:len(i.Links):len(i.Links)], i.Docs...) {
+		if !ValidURL(l.URL) || strings.TrimSpace(l.Label) == "" {
+			return false
+		}
+	}
+	return true
+}

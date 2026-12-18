@@ -1,0 +1,30 @@
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    environment:
+      DB_DRIVER: ${DB_DRIVER:-sqlite3}
+      DB_DSN: ${DB_DSN:-}
+      AUTH_MODE: ${AUTH_MODE:-personal}
+      APP_HOST: ${APP_HOST:-}
+      SESSION_URL: ${SESSION_URL:-}
+      ACCOUNT_PATH: ${ACCOUNT_PATH:-}
+    volumes:
+      - data:/app/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  web:
+    build: ./web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MOCHI_PORT:-8088}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+volumes:
+  data:
