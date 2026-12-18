@@ -1,0 +1,114 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"net/netip"
+	"strings"
+	"time"
+
+	"golang.org/x/net/html"
+)
+
+var slots = make(chan struct{}, 4)
+var denied = errors.New("restricted destination")
+
+// Resolve once and dial the checked IP directly, including on redirects.
+func publicDial(ctx context.Context, network, addr string) (net.Conn, error) {
+	host, port, e := net.SplitHostPort(addr)
+	if e != nil || port != "80" && port != "443" {
+		return nil, denied
+	}
+	ips, e := net.DefaultResolver.LookupNetIP(ctx, "ip4", host)
+	if e != nil {
+		return nil, e
+	}
+	for _, ip := range ips {
+		ip = ip.Unmap()
+		if !ip.Is4() || !ip.IsGlobalUnicast() || ip.IsPrivate() {
+			continue
+		}
+		blocked := false
+		for _, cidr := range []string{"0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "192.0.2.0/24", "192.88.99.0/24", "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "240.0.0.0/4", "168.63.129.16/32"} {
+			if netip.MustParsePrefix(cidr).Contains(ip) {
+				blocked = true
+				break
+			}
+		}
+		if !blocked {
+			return (&net.Dialer{}).DialContext(ctx, "tcp4", net.JoinHostPort(ip.String(), port))
+		}
+	}
+	return nil, denied
+}
+func preview(w http.ResponseWriter, r *http.Request) {
+	select {
+	case slots <- struct{}{}:
+		defer func() { <-slots }()
+	default:
+		http.Error(w, "busy", 429)
+		return
+	}
+	b, e := io.ReadAll(io.LimitReader(r.Body, 4097))
+	if e != nil || len(b) > 4096 || !validURL(string(b)) {
+		http.Error(w, "invalid URL", 400)
+		return
+	}
+	client := http.Client{Timeout: 6 * time.Second, Transport: &http.Transport{DialContext: publicDial, DisableKeepAlives: true, MaxResponseHeaderBytes: 65536}, CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		if len(via) > 3 || !validURL(req.URL.String()) {
+			return denied
+		}
+		return nil
+	}}
+	req, _ := http.NewRequestWithContext(r.Context(), "GET", string(b), nil)
+	res, e := client.Do(req)
+	if e != nil {
+		http.Error(w, "unavailable", 422)
+		return
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 || !strings.Contains(res.Header.Get("Content-Type"), "text/html") {
+		http.Error(w, "no HTML", 422)
+		return
+	}
+	z := html.NewTokenizer(io.LimitReader(res.Body, 512<<10))
+	var title, description, icon string
+loop:
+	for {
+		switch z.Next() {
+		case html.ErrorToken:
+			break loop
+		case html.StartTagToken, html.SelfClosingTagToken:
+			t := z.Token()
+			a := map[string]string{}
+			for _, v := range t.Attr {
+				a[v.Key] = v.Val
+			}
+			switch t.Data {
+			case "body":
+				break loop
+			case "title":
+				if title == "" && z.Next() == html.TextToken {
+					title = z.Token().Data
+				}
+			case "meta":
+				if a["property"] == "og:title" {
+					title = a["content"]
+				}
+				if a["property"] == "og:description" || description == "" && a["name"] == "description" {
+					description = a["content"]
+				}
+			case "link":
+				if strings.Contains(a["rel"], "icon") && a["href"] != "" && icon == "" {
+					if u, err := res.Request.URL.Parse(a["href"]); err == nil && u.Host == res.Request.URL.Host && validURL(u.String()) {
+						icon = u.String()
+					}
+				}
+			}
+		}
+	}
+	reply(w, map[string]string{"Name": strings.TrimSpace(title), "Description": strings.TrimSpace(description), "Logo": icon})
+}
