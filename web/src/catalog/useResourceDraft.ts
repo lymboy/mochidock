@@ -101,9 +101,9 @@ export function useResourceDraft(initial: Item) {
           report("网站需要验证");
           return;
         }
-        const { GuideTicket, ...fields } = data;
+        const { GuideTicket, Source, ...fields } = data;
         suggest({ ...fields, Name: fields.Name || url.hostname });
-        report("");
+        report(Source === "profile" ? "已用站点资料" : "");
         if (!withGuide || !GuideTicket) return;
         guideReport("AI 正在整理指南，保存时仅保留当前内容");
         try {

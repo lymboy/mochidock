@@ -115,6 +115,11 @@ export interface components {
             Name: string;
             Description: string;
             Logo: string;
+            /**
+             * @description Used reviewed homepage details for missing or challenged metadata
+             * @enum {string}
+             */
+            Source?: "profile";
             /** @description Expires in 30 seconds */
             GuideTicket?: string;
         };

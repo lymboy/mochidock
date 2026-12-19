@@ -79,19 +79,65 @@ func (s *Service) Preview(w http.ResponseWriter, r *http.Request, owner string) 
 		http.Error(w, "invalid URL", 400)
 		return
 	}
-	req, _ := http.NewRequestWithContext(r.Context(), "GET", string(b), nil)
+	ctx, cancel := context.WithTimeout(r.Context(), s.client.Timeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, string(b), nil)
+	if err != nil {
+		http.Error(w, "invalid URL", 400)
+		return
+	}
+	profile, known := homepage(req.URL)
+	wantGuide := s.generator != nil && r.Header.Get("X-Guide") == "1" && publicPage(req.URL)
+	result := map[string]string{}
+	respond := func(title, description, icon string, page *source) {
+		if known {
+			if title == "" || challenge.MatchString(title) {
+				resolved := s.about(ctx, profile)
+				title, description, icon = resolved.Title, resolved.Summary, profile.icon
+				page = &resolved
+				result["Source"] = "profile"
+			}
+			if description == "" {
+				description = profile.page.Summary
+				result["Source"] = "profile"
+			}
+			if icon == "" {
+				icon = profile.icon
+			}
+			if page == nil && result["Source"] == "profile" {
+				page = &profile.page
+			}
+		}
+		result["Name"], result["Description"], result["Logo"] = title, description, icon
+		if wantGuide && page != nil {
+			if id := s.generator.issue(owner, *page); id != "" {
+				result["GuideTicket"] = id
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(result)
+	}
 	res, e := s.client.Do(req)
 	if e != nil {
+		if known {
+			respond("", "", "", nil)
+			return
+		}
 		http.Error(w, "unavailable", 422)
 		return
 	}
 	defer res.Body.Close()
 	if res.StatusCode != 200 || !strings.Contains(res.Header.Get("Content-Type"), "text/html") {
+		if known {
+			respond("", "", "", nil)
+			return
+		}
 		http.Error(w, "no HTML", 422)
 		return
 	}
 	z := html.NewTokenizer(io.LimitReader(res.Body, 512<<10))
-	var title, description, icon, id string
+	var title, description, icon, siteName string
+	var article *source
 loop:
 	for {
 		switch z.Next() {
@@ -105,9 +151,12 @@ loop:
 			}
 			switch t.Data {
 			case "body":
-				if s.generator != nil && r.Header.Get("X-Guide") == "1" && publicPage(req.URL) && publicPage(res.Request.URL) {
+				if title == "" {
+					title = siteName
+				}
+				if wantGuide && publicPage(res.Request.URL) && !challenge.MatchString(strings.TrimSpace(title)) {
 					if page, ok := extract(z, title, description); ok {
-						id = s.generator.issue(owner, page)
+						article = &page
 					}
 				}
 				break loop
@@ -116,6 +165,9 @@ loop:
 					title = z.Token().Data
 				}
 			case "meta":
+				if a["property"] == "og:site_name" || a["name"] == "application-name" && siteName == "" {
+					siteName = a["content"]
+				}
 				if a["property"] == "og:title" {
 					title = a["content"]
 				}
@@ -131,10 +183,5 @@ loop:
 			}
 		}
 	}
-	w.Header().Set("Content-Type", "application/json")
-	result := map[string]string{"Name": strings.TrimSpace(title), "Description": strings.TrimSpace(description), "Logo": icon}
-	if id != "" {
-		result["GuideTicket"] = id
-	}
-	json.NewEncoder(w).Encode(result)
+	respond(strings.TrimSpace(title), strings.TrimSpace(description), icon, article)
 }

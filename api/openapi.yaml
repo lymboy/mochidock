@@ -142,6 +142,7 @@ components:
         Name: {type: string}
         Description: {type: string}
         Logo: {type: string}
+        Source: {type: string, enum: [profile], description: Used reviewed homepage details for missing or challenged metadata}
         GuideTicket: {type: string, description: Expires in 30 seconds}
     Guide:
       type: object
