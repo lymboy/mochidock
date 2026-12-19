@@ -1,71 +1,83 @@
 <div align="center">
-  <img src="web/public/bunny.svg" width="88" alt="麻薯兔">
-  <h1>MochiDock · 麻薯坞</h1>
-  <p><strong>把常用网址、环境入口和使用笔记，收进同一张卡片。</strong></p>
-  <p>A cozy personal launchpad for services, docs and notes.</p>
+  <a href="https://lymboy.github.io/mochidock/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/showcase/cover-dark.png">
+      <img src="docs/showcase/cover-light.png" width="100%" alt="MochiDock 麻薯屋。电脑上的资源卡片和手机上的环境、文档与笔记面板">
+    </picture>
+  </a>
+  <p><strong>把同一个项目的测试地址、生产入口和上线手册，收进一张卡片。</strong></p>
   <p>
-    <a href="https://lymboy.github.io/mochidock/"><img alt="Live demo" src="https://img.shields.io/badge/Launch-Demo-e05b80?style=flat-square"></a>
-    <a href="https://github.com/lymboy/mochidock/actions/workflows/pages.yml"><img alt="Pages" src="https://github.com/lymboy/mochidock/actions/workflows/pages.yml/badge.svg"></a>
-    <img alt="Go and React" src="https://img.shields.io/badge/Go_+_React-TypeScript-6860ad?style=flat-square">
-    <img alt="Docker" src="https://img.shields.io/badge/Docker-self--hosted-3186bc?style=flat-square">
+    <a href="https://github.com/lymboy/mochidock/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/lymboy/mochidock?style=flat-square&amp;label=Release&amp;color=d34e78"></a>
+    <a href="https://github.com/lymboy/mochidock/actions/workflows/desktop.yml"><img alt="桌面版构建" src="https://github.com/lymboy/mochidock/actions/workflows/desktop.yml/badge.svg"></a>
+    <a href="https://github.com/lymboy/mochidock/actions/workflows/verify.yml"><img alt="数据库与浏览器测试" src="https://github.com/lymboy/mochidock/actions/workflows/verify.yml/badge.svg"></a>
+    <a href="https://lymboy.github.io/mochidock/"><img alt="在线演示" src="https://img.shields.io/badge/Live-Demo-8464bf?style=flat-square"></a>
   </p>
-  <p><a href="https://github.com/lymboy/mochidock/releases/latest"><b>下载桌面版 ↓</b></a>　·　<a href="https://lymboy.github.io/mochidock/">在线试用 ↗</a>　·　<a href="#quick">Docker 启动</a>　·　<a href="#storage">数据存储</a>　·　<a href="#dev">本地开发</a></p>
+  <p><a href="https://lymboy.github.io/mochidock/"><b>在线试用 ↗</b></a>　·　<a href="#desktop"><b>下载桌面版 ↓</b></a>　·　<a href="#quick">Docker 启动</a>　·　<a href="#storage">存储与登录</a>　·　<a href="#dev">参与开发</a></p>
 </div>
 
-[![浅色方块视图，按分组浏览收藏的工具](docs/desktop.png)](https://lymboy.github.io/mochidock/)
+**MochiDock 麻薯屋** 是一款个人网址与笔记管理工具。工作时，把代码仓库、集群和监控面板按项目整理。下班后，也可以用它收藏旅行攻略、设计灵感和正在学的课程。
 
-## 在自己的电脑上使用
+想先试试手感？打开[在线演示](https://lymboy.github.io/mochidock/)，把鼠标移到一张卡片上，或按 <kbd>Ctrl</kbd> + <kbd>K</kbd> 搜索 `用户设置`。Mac 用 <kbd>⌘</kbd> + <kbd>K</kbd>。
 
-| 平台 | 下载 | 打开方式 |
+> 演示站有 12 个示例，改动只保存在当前浏览器。请勿填写敏感信息。自动解析网页、服务端检索和账号登录需要桌面版或自托管服务。
+
+<a id="desktop"></a>
+
+## 下载桌面版
+
+| 系统 | 下载 | 如何打开 |
 | --- | --- | --- |
-| Windows x64 | [单文件 EXE](https://github.com/lymboy/mochidock/releases/latest/download/MochiDock-windows-amd64.exe) | 双击运行 |
-| macOS 14+ · Apple Silicon 与 Intel | [通用应用 ZIP](https://github.com/lymboy/mochidock/releases/latest/download/MochiDock-macos-universal.zip) | 解压后打开 MochiDock.app |
-| Ubuntu 22.04+ · x64 | [桌面安装包 DEB](https://github.com/lymboy/mochidock/releases/latest/download/MochiDock-ubuntu-amd64.deb) | 安装后在应用菜单中打开麻薯屋 |
+| **Windows** · x64 | [单文件 EXE ↓](https://github.com/lymboy/mochidock/releases/latest/download/MochiDock-windows-amd64.exe) | 双击运行 |
+| **macOS 14+** · Apple Silicon / Intel | [通用版 ZIP ↓](https://github.com/lymboy/mochidock/releases/latest/download/MochiDock-macos-universal.zip) | 解压，将 `MochiDock.app` 拖到「应用程序」 |
+| **Ubuntu 22.04+** · x64 桌面 | [安装包 DEB ↓](https://github.com/lymboy/mochidock/releases/latest/download/MochiDock-ubuntu-amd64.deb) | 安装后在应用菜单搜索「麻薯屋」 |
 
-桌面版内置 React 前端、Go 服务与 SQLite。启动后默认浏览器会打开本机登录页，无需安装 Docker、Node.js 或数据库。首次用 **`admin` / `123456`** 登录，请随即在「账号与退出」修改密码。关闭网页后，可从系统托盘或菜单栏再次打开、进入配置目录或退出程序。
+桌面版内置 React 前端、Go 服务和 SQLite，无需另装运行环境。启动后默认浏览器会打开 [127.0.0.1:18760](http://127.0.0.1:18760/)。关闭网页后，仍可从托盘或菜单栏重新打开、查看配置目录或退出。
 
-[配置文件与备份](docs/desktop.md) · [使用自己的 OIDC 登录](docs/desktop.md#oidc) · [构建与验证](docs/desktop.md#build)
+> [!IMPORTANT]
+> 首次登录用 **`admin` / `123456`**，请立即在「账号与退出」修改密码。默认仅监听本机，请勿转发端口。Windows 版未签名，macOS 版采用本地签名且未经 Apple 公证，系统可能提示未知来源或阻止启动。
 
-## 一张卡片，收好一件事
+[版本记录](https://github.com/lymboy/mochidock/releases) · [SHA-256 校验清单](https://github.com/lymboy/mochidock/releases/latest/download/SHA256SUMS) · [桌面版配置、备份和构建](docs/desktop.md)
 
-比如给「订单系统」建一张卡片。把测试环境放在首行，再添加生产环境、发布指南和一条「先连 VPN」的笔记。下次按 **⌘ K** 或 **Ctrl K** 搜索「订单」，点击名称直达测试环境，桌面端悬停卡片即可点击各个环境的完整地址。手机上轻触卡片下方的分组按钮，底部面板会列出访问地址、文档和笔记。键盘用户可以聚焦分组按钮后按 Enter 展开，按 Esc 返回。
+## 找到入口，也找到当时的笔记
 
 <table>
-<tr>
-<td width="32%"><img src="docs/mobile.png" alt="手机上的麻薯坞"></td>
-<td valign="middle">
-
-### 选一个顺手的视图
-
-**方块**　看描述和标签，适合从一组工具里挑选。
-
-**平铺**　靠图标快速定位，给常用入口留出更多空间。
-
-**列表**　逐行浏览，方便整理和编辑。
-
-### 让收藏更容易找到
-
-- 星标常用入口，按分组或标签筛选。
-- 按 **⌘ K** 或 **Ctrl K** 搜索功能、资源和文档。方向键选中，Enter 打开，Esc 收起。手机可以直接轻触结果。
-- 粘贴主网址，自动补全名称、描述和同站图标。也可以上传自己的 Logo。
-- 用日月按钮切换主题，浏览器会记住上次的选择。
-- 点击右上角下载按钮导出 JSON。
-
-</td>
-</tr>
+  <tr>
+    <td width="50%" valign="top"><strong>悬停，直接选环境</strong><br><br><img src="docs/showcase/menu.png" width="100%" alt="Kubernetes 快捷面板，含测试和生产地址、上线手册和 VPN 提醒"></td>
+    <td width="50%" valign="top"><strong>一次搜索，同时找功能和内容</strong><br><br><img src="docs/showcase/search.png" width="100%" alt="搜索用户设置，显示一个快捷操作以及文档标题、正文和笔记中的四处匹配"></td>
+  </tr>
+  <tr>
+    <td valign="top">点击名称打开首个地址。鼠标悬停可打开或复制其他地址。手机上轻触卡片的分组按钮，环境、文档和笔记就会从底部展开。</td>
+    <td valign="top">输入「用户设置」，既能打开偏好设置，也能找到笔记里写过的操作步骤。用 ↑ ↓ 选择，Enter 打开，Esc 收起。</td>
+  </tr>
 </table>
 
-> [!NOTE]
-> **Pages 是独立的静态体验版。** 首次打开提供 12 个示例。修改保存在当前浏览器的 localStorage 中，不连接自托管数据库。请勿在演示站填写敏感信息。网页解析需要 Go 后端。
+### 三种视图，随时切换
 
-### 粘贴网址，优先使用网页信息
+**方块**适合浏览描述和标签，**平铺**适合凭图标快速定位，**列表**方便逐行核对。给常用入口加星标，也可以按分组和标签筛选。主题与布局偏好保存在当前浏览器。
 
-新增资源时，麻薯屋自动读取网页的标题、简介和图标。**标题和简介齐全时，整个过程不调用 AI。** 自托管版可选开启 AI，仅在标题或简介缺失时请求一次补全，保留网站已有字段。这次请求也能附带分组、标签和入门指南，不会单独为这些字段发起请求。你可以继续编辑，手动输入或清空的字段都会保留。提前保存只保存当时可见的内容，稍后返回的结果不会改动已保存的资源。生成内容请自行核对。
+<details>
+<summary><strong>展开查看浅色平铺与深色列表</strong></summary>
+
+**平铺** · 一屏浏览常用工具
+
+![浅色平铺视图，展示开发、设计和基础设施工具](docs/showcase/tiles.png)
+
+**列表** · 同时查看名称、用途、分组与标签
+
+![深色列表视图，按行展示标签和入口](docs/showcase/list.png)
+
+</details>
+
+### 粘贴网址，自动补全
+
+在「添加资源」的第一行粘贴网址，停顿约半秒或移开焦点，麻薯屋就会尝试读取网页标题、简介和图标。你可以继续输入或直接保存。手动改过的字段会保留，也可以上传自己的 Logo。
+
+**标题和简介齐全时不调用 AI。** 如果你配置了生成服务，只有缺少标题或简介才会尝试补全缺失字段，并可同时建议分组、标签和使用笔记。请在保存前核对生成的内容。已保存的卡片不会被迟到的解析结果改写。
 
 <details>
 <summary><strong>接入自己的生成服务</strong></summary>
 
-默认关闭。给 API 容器同时设置 <code>GUIDE_URL</code> 和 <code>GUIDE_KEY</code>，再启动容器。前者是完整的 HTTPS 接口地址（同一网络命名空间也可用 HTTP 回环地址 <code>127.0.0.1</code>），后者是至少 32 字符的随机服务密钥。密钥仅用于后端之间的请求。模型和供应商凭据由你自己的生成服务管理。请在受控网络或登录保护下开启，注意供应商费用。
+默认关闭。桌面版在配置文件中设置 `guide.url` 和 `guide.key`，Docker 版设置 `GUIDE_URL` 和 `GUIDE_KEY`。前者是完整的 HTTPS 接口地址，同一网络命名空间也可用 HTTP 回环地址 `127.0.0.1`。后者是至少 32 字符的随机服务密钥，用于后端之间的请求。模型和供应商凭据由你自己的生成服务管理。请在受控网络或登录保护下开启，注意供应商费用。
 
 Go 向该地址发送 JSON 格式的 POST 请求，使用 <code>X-Guide-Key</code> 传递服务密钥。接口示例如下。
 
@@ -81,21 +93,24 @@ Go 向该地址发送 JSON 格式的 POST 请求，使用 <code>X-Guide-Key</cod
 
 - 只处理无查询参数的公开 HTTPS 页面，跳过识别出的登录页。不向模型发送验证页正文。网页内容会送往配置的生成服务，请勿用于包含隐私或凭据的页面。不会附带用户会话、本地笔记或收藏列表。
 - 提取标题、简介和最多 2,400 字的正文摘录。浏览器仅用一次性凭证领取建议，凭证限同一账号，30 秒内有效。多副本部署需保持两个请求落在同一 API 实例。
-- 每个 API 实例最多同时生成 2 份，每分钟最多 8 次，超时 15 秒。关闭功能时移除两个环境变量即可。
+- 每个 API 实例最多同时生成 2 份，每分钟最多 8 次，超时 15 秒。移除两项配置并重启即可关闭。
 
 </details>
 
-### 一个搜索框，两类结果
+### 试试这样搜
 
 | 输入 | 可以找到 |
 | --- | --- |
 | `用户设置` 或 `/settings` | 打开主题和布局偏好，同时查看命中的个人内容 |
-| `研发 上手册` | 在研发分组找到《上线手册》，直接阅读已保存的正文 |
+| `基础设施 上线手册` | 在基础设施分组找到《上线手册》，直接阅读已保存的正文 |
 | `VPN 测试` | 在笔记、标签、环境名和网址等字段之间组合查找 |
 
 在资源编辑器中选择 **添加文档 → 添加正文**，可粘贴原文或摘录。只保存链接时，检索范围限于标题和网址。应用不会跟随文档链接抓取私有页面。单次资源保存请求上限为 512 KiB，包含图片和全部文档。
 
-浏览器对已加载的收藏即时匹配。自托管版在停止输入 150 毫秒后请求服务端，切换关键词会取消旧请求。搜索面板覆盖当前账号的全部资源，下方卡片仍保留分组、标签和收藏筛选。连续命中优先，支持大小写、全角英文和按原顺序跳过最多三个字符。每项资源展示最相关的一处命中。
+<details>
+<summary><strong>查看匹配规则与搜索 API</strong></summary>
+
+浏览器即时匹配已加载的收藏。桌面版和自托管版在停止输入 150 毫秒后请求服务端，切换关键词会取消旧请求。搜索面板覆盖当前账号的全部资源，下方卡片仍保留分组、标签和收藏筛选。连续命中优先，支持大小写、全角英文和按原顺序跳过最多三个字符。每项资源展示最相关的一处命中。
 
 服务端通过 [OpenAPI](api/openapi.yaml) 提供独立搜索接口。下例适用于本机个人模式，接入登录后需要同时携带有效会话。
 
@@ -107,7 +122,10 @@ curl -sS http://127.0.0.1:8088/api/search \
 
 `actions` 返回可执行功能，`matches` 包含资源 ID、版本、命中字段、片段和可选文档序号，`total` 是匹配的资源总数。查询最多 128 个字符、12 个词，单次返回 1–100 条资源。Go 服务按账号缓存检索字段，每次查询通过数据库校验版本和创建时间，变更后重建。无需单独部署搜索服务。
 
+</details>
+
 <a id="quick"></a>
+
 ## 用 Docker 启动
 
 前端由 Nginx 提供静态页面，Go 进程只提供 API。两个镜像有独立的构建上下文，可以分别升级。准备好 Git 和 Docker Compose 后运行以下命令。
@@ -140,17 +158,33 @@ volumes:
 </details>
 
 <a id="storage"></a>
-## 数据存储
 
-通过仅本机可读的 `.env` 设置两个变量，重新启动 Compose 即可切换数据库。以下值仅展示格式，选择一行对应的配置即可。
+## 存储与登录
+
+| 使用方式 | 数据保存位置 | 登录方式 |
+| --- | --- | --- |
+| 在线演示 | 当前浏览器的 localStorage | 无需登录 |
+| 桌面应用 | 默认在用户目录的 `.mochidock/mochi.db` | 本地管理员或 [OIDC](docs/desktop.md#oidc) |
+| Docker 自托管 | 默认在 Compose 的 `data` 卷 | 个人模式或 [外部认证](docs/authentication.md)，可搭配 [OIDC 适配器](deploy/oidc/README.md) |
+
+**想在手机上访问？** 先试用支持触控的在线演示。需要访问自己的收藏时，可在受控网络中自托管，并配置 HTTPS 和登录保护。桌面应用只监听当前电脑的回环地址。
+
+**想换一台电脑？** 退出桌面应用后，备份整个 `.mochidock` 目录，包含数据和 `application.properties` 配置。工具栏可另行导出 JSON 供查看，目前没有一键导入。请妥善保管备份中的凭据与笔记。
+
+<details>
+<summary><strong>切换 SQLite、MySQL 或 PostgreSQL</strong></summary>
+
+桌面版编辑 [application.properties](desktop/application.properties) 中的 `db.driver` 和 `db.dsn`，然后重启程序。Docker 版通过仅本人可读的 `.env` 设置下面两个变量，再运行 `docker compose up -d --wait` 使配置生效。
 
 | 后端 | DB_DRIVER | DB_DSN |
 | --- | --- | --- |
-| SQLite | `sqlite3` | 留空，默认写入 `data/mochi.db` |
+| SQLite | `sqlite3` | 留空，使用对应版本的默认位置 |
 | MySQL | `mysql` | `user:password@tcp(db:3306)/mochi?charset=utf8mb4` |
 | PostgreSQL | `postgres` | `postgres://user:password@db:5432/mochi?sslmode=verify-full` |
 
-外部数据库需提前创建，首次建表需要 DDL 权限。外部认证模式可先由数据库管理员创建专用表，再授予运行账号该表的读写权限。切换连接不会迁移旧数据。SQLite 备份请先停容器，再备份整个数据卷。外部数据库使用各自的备份工具。JSON 导出适合查看与迁移开发，目前没有一键导入。
+外部数据库需提前创建，首次建表需要 DDL 权限。外部认证模式可先由数据库管理员创建专用表，再授予运行账号该表的读写权限。切换连接不会迁移旧数据。备份 Docker 里的 SQLite 时请先停止容器，再备份整个数据卷。外部数据库使用各自的备份工具。
+
+</details>
 
 <details>
 <summary><strong>为什么有些网站不能自动解析？</strong></summary>
@@ -166,9 +200,10 @@ volumes:
 </details>
 
 <a id="dev"></a>
+
 ## 本地开发
 
-准备 Go 1.24.10 或更高版本、C 编译器（SQLite 使用 CGO）、Node.js 24 和 npm。
+先读 [项目导览与维护约定](Agent.md)。运行独立 API 和前端需要 Go 1.24.10 或更高版本、C 编译器（SQLite 使用 CGO）、Node.js 24 和 npm。桌面版和 OIDC 适配器使用单独的 Go 模块，构建步骤见 [桌面打包指南](docs/desktop.md#build) 和 [OIDC 接入指南](deploy/oidc/README.md)。
 
 ```sh
 # 终端一 · 项目根目录
@@ -182,6 +217,11 @@ npm run dev
 
 打开 Vite 打印的地址。浏览器使用相对路径调用同源 API，开发代理与部署反向代理均可使用。[OpenAPI 契约](api/openapi.yaml)定义字段类型。前端请求层、演示数据、编辑器和悬浮面板位于 `web/src/`，后端按资源模型、存储、会话、网页解析和 HTTP 分包。
 
+<details>
+<summary><strong>开发命令与集成测试</strong></summary>
+
+浏览器测试会写入数据，请使用隔离实例，避免操作自己的收藏。
+
 | 任务 | 在项目根目录执行 |
 | --- | --- |
 | 后端静态检查 | `CGO_ENABLED=1 go vet ./...` |
@@ -194,10 +234,13 @@ npm run dev
 | 自动补全与切换网址验证（需后端可访问 example.org） | `node web/preview.mjs http://127.0.0.1:8088/` |
 | AI 指南集成验证（可选，需在隔离个人模式开启真实生成服务，会消耗额度并保留一条测试资源） | `node web/guide.mjs http://127.0.0.1:8088/` |
 | 悬浮、跳转与触控验证 | `node web/hover.mjs http://127.0.0.1:8088/` |
+| 桌面端与移动端搜索验证 | `node web/search.mjs http://127.0.0.1:8088/` |
 
 AI 集成验证先读取 Vue 官网，确认标题和简介齐全时没有请求生成服务。然后读取缺少简介的网页，默认使用 example.org，可在命令最后追加另一个可访问的公开 HTTPS 网址作为测试目标。
 
 浏览器验证需要本机 Chrome 和已启动的隔离测试实例。它会创建随机命名的资源，添加两个环境和一份文档，收藏、编辑笔记、刷新、筛选、切换视图、展开详情，再删除该条测试记录。用 `HOLD=30000` 在删除前暂停 30 秒，便于直接核对数据库。
+
+</details>
 
 ---
 
