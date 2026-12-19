@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-
 	"io"
 	"net"
 	"net/http"
@@ -46,7 +45,18 @@ func publicDial(ctx context.Context, network, addr string) (net.Conn, error) {
 	}
 	return nil, denied
 }
-func New(limit int, timeout time.Duration) http.HandlerFunc {
+
+type Service struct {
+	slots     chan struct{}
+	client    http.Client
+	generator *generator
+}
+
+func New(limit int, timeout time.Duration, endpoint, key string) (*Service, error) {
+	g, err := newGenerator(endpoint, key)
+	if err != nil {
+		return nil, err
+	}
 	slots := make(chan struct{}, limit)
 	client := http.Client{Timeout: timeout, Transport: &http.Transport{DialContext: publicDial, DisableKeepAlives: true, MaxResponseHeaderBytes: 65536}, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) > 3 || !catalog.ValidURL(req.URL.String()) {
@@ -54,67 +64,77 @@ func New(limit int, timeout time.Duration) http.HandlerFunc {
 		}
 		return nil
 	}}
-	return func(w http.ResponseWriter, r *http.Request) {
-		select {
-		case slots <- struct{}{}:
-			defer func() { <-slots }()
-		default:
-			http.Error(w, "busy", 429)
-			return
-		}
-		b, e := io.ReadAll(io.LimitReader(r.Body, 4097))
-		if e != nil || len(b) > 4096 || !catalog.ValidURL(string(b)) {
-			http.Error(w, "invalid URL", 400)
-			return
-		}
-		req, _ := http.NewRequestWithContext(r.Context(), "GET", string(b), nil)
-		res, e := client.Do(req)
-		if e != nil {
-			http.Error(w, "unavailable", 422)
-			return
-		}
-		defer res.Body.Close()
-		if res.StatusCode != 200 || !strings.Contains(res.Header.Get("Content-Type"), "text/html") {
-			http.Error(w, "no HTML", 422)
-			return
-		}
-		z := html.NewTokenizer(io.LimitReader(res.Body, 512<<10))
-		var title, description, icon string
-	loop:
-		for {
-			switch z.Next() {
-			case html.ErrorToken:
-				break loop
-			case html.StartTagToken, html.SelfClosingTagToken:
-				t := z.Token()
-				a := map[string]string{}
-				for _, v := range t.Attr {
-					a[v.Key] = v.Val
+	return &Service{slots, client, g}, nil
+}
+func (s *Service) Preview(w http.ResponseWriter, r *http.Request, owner string) {
+	select {
+	case s.slots <- struct{}{}:
+		defer func() { <-s.slots }()
+	default:
+		http.Error(w, "busy", 429)
+		return
+	}
+	b, e := io.ReadAll(io.LimitReader(r.Body, 4097))
+	if e != nil || len(b) > 4096 || !catalog.ValidURL(string(b)) {
+		http.Error(w, "invalid URL", 400)
+		return
+	}
+	req, _ := http.NewRequestWithContext(r.Context(), "GET", string(b), nil)
+	res, e := s.client.Do(req)
+	if e != nil {
+		http.Error(w, "unavailable", 422)
+		return
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 || !strings.Contains(res.Header.Get("Content-Type"), "text/html") {
+		http.Error(w, "no HTML", 422)
+		return
+	}
+	z := html.NewTokenizer(io.LimitReader(res.Body, 512<<10))
+	var title, description, icon, id string
+loop:
+	for {
+		switch z.Next() {
+		case html.ErrorToken:
+			break loop
+		case html.StartTagToken, html.SelfClosingTagToken:
+			t := z.Token()
+			a := map[string]string{}
+			for _, v := range t.Attr {
+				a[v.Key] = v.Val
+			}
+			switch t.Data {
+			case "body":
+				if s.generator != nil && r.Header.Get("X-Guide") == "1" && publicPage(req.URL) && publicPage(res.Request.URL) {
+					if page, ok := extract(z, title, description); ok {
+						id = s.generator.issue(owner, page)
+					}
 				}
-				switch t.Data {
-				case "body":
-					break loop
-				case "title":
-					if title == "" && z.Next() == html.TextToken {
-						title = z.Token().Data
-					}
-				case "meta":
-					if a["property"] == "og:title" {
-						title = a["content"]
-					}
-					if a["property"] == "og:description" || description == "" && a["name"] == "description" {
-						description = a["content"]
-					}
-				case "link":
-					if strings.Contains(a["rel"], "icon") && a["href"] != "" && icon == "" {
-						if u, err := res.Request.URL.Parse(a["href"]); err == nil && u.Host == res.Request.URL.Host && catalog.ValidURL(u.String()) {
-							icon = u.String()
-						}
+				break loop
+			case "title":
+				if title == "" && z.Next() == html.TextToken {
+					title = z.Token().Data
+				}
+			case "meta":
+				if a["property"] == "og:title" {
+					title = a["content"]
+				}
+				if a["property"] == "og:description" || description == "" && a["name"] == "description" {
+					description = a["content"]
+				}
+			case "link":
+				if strings.Contains(a["rel"], "icon") && a["href"] != "" && icon == "" {
+					if u, err := res.Request.URL.Parse(a["href"]); err == nil && u.Host == res.Request.URL.Host && catalog.ValidURL(u.String()) {
+						icon = u.String()
 					}
 				}
 			}
 		}
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"Name": strings.TrimSpace(title), "Description": strings.TrimSpace(description), "Logo": icon})
 	}
+	w.Header().Set("Content-Type", "application/json")
+	result := map[string]string{"Name": strings.TrimSpace(title), "Description": strings.TrimSpace(description), "Logo": icon}
+	if id != "" {
+		result["GuideTicket"] = id
+	}
+	json.NewEncoder(w).Encode(result)
 }

@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { remote } from "../api/client";
 import { demo, preview, type Item } from "../../store";
 
-type Metadata = Pick<Item, "Name" | "Description" | "Logo">;
+type Metadata = Pick<
+  Item,
+  "Name" | "Description" | "Logo" | "Notes" | "Tags" | "Group"
+>;
 
 // Some sites return a verification page with HTTP 200 instead of metadata.
 const challengeTitle =
@@ -40,9 +44,13 @@ export function useResourceDraft(initial: Item) {
     Name: initial.Name || undefined,
     Description: initial.Description || undefined,
     Logo: initial.Logo || undefined,
+    Notes: initial.Notes || undefined,
+    Group: initial.Group || undefined,
+    Tags: initial.Tags.length ? initial.Tags : undefined,
   }));
   const [suggestion, suggest] = useState<Partial<Metadata>>({});
   const [status, report] = useState("");
+  const [guideStatus, guideReport] = useState("");
   const pending = useRef<(() => void) | null>(null);
   const active = useRef<AbortController | null>(null);
 
@@ -56,13 +64,22 @@ export function useResourceDraft(initial: Item) {
   function resolve(raw: string, immediate: boolean) {
     cancel();
     report("");
+    guideReport("");
     suggest({});
     const url = parseAddress(raw);
     if (!url) return;
     // Keep immediate saves possible, including private and offline resources.
     suggest({ Name: url.hostname });
     if (demo || !canPreview(url)) return;
+    const withGuide =
+      !initial.Version &&
+      !url.search &&
+      url.protocol === "https:" &&
+      [draft.Description, draft.Group, draft.Notes, draft.Tags].some(
+        (v) => v === undefined,
+      );
     if (
+      !withGuide &&
       draft.Name !== undefined &&
       draft.Description !== undefined &&
       draft.Logo !== undefined
@@ -78,14 +95,25 @@ export function useResourceDraft(initial: Item) {
       if (signal.aborted) return;
       report("正在读取…");
       try {
-        const data = await preview(url.href, signal);
+        const data = await preview(url.href, signal, withGuide);
         if (signal.aborted) return;
         if (challengeTitle.test(data.Name)) {
           report("网站需要验证");
           return;
         }
-        suggest({ ...data, Name: data.Name || url.hostname });
+        const { GuideTicket, ...fields } = data;
+        suggest({ ...fields, Name: fields.Name || url.hostname });
         report("");
+        if (!withGuide || !GuideTicket) return;
+        guideReport("AI 正在整理指南，保存时仅保留当前内容");
+        try {
+          const guide = await remote.guide(GuideTicket, signal);
+          if (signal.aborted) return;
+          suggest((previous) => ({ ...previous, ...guide }));
+          guideReport("AI 已补全空白项，请核对后保存");
+        } catch {
+          if (!signal.aborted) guideReport("指南暂不可用，已保留网页信息");
+        }
       } catch {
         if (!signal.aborted) report("未获取到信息");
       }
@@ -108,6 +136,9 @@ export function useResourceDraft(initial: Item) {
     Name: draft.Name ?? suggestion.Name ?? "",
     Description: draft.Description ?? suggestion.Description ?? "",
     Logo: draft.Logo ?? suggestion.Logo ?? "",
+    Group: draft.Group ?? suggestion.Group ?? "",
+    Notes: draft.Notes ?? suggestion.Notes ?? "",
+    Tags: draft.Tags ?? suggestion.Tags ?? [],
   };
-  return { item, patch, status, flush: () => pending.current?.() };
+  return { item, patch, status, guideStatus, flush: () => pending.current?.() };
 }

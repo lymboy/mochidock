@@ -14,11 +14,12 @@ export function Editor({
   commit: (i: Item, remove?: boolean) => Promise<void>;
   close: () => void;
 }) {
-  const { item: i, patch, status, flush } = useResourceDraft(item);
+  const { item: i, patch, status, guideStatus, flush } = useResourceDraft(item);
   const [busy, wait] = useState(false),
     [msg, say] = useState(""),
     [deleting, confirm] = useState(false);
-  const [tags, tag] = useState(i.Tags.join(", "));
+  const [typedTags, tag] = useState<string>();
+  const tags = typedTags ?? i.Tags.join(", ");
   const [expanded, expand] = useState<number>();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -146,7 +147,7 @@ export function Editor({
               ...i,
               Name: i.Name.trim(),
               Group: i.Group.trim(),
-              Tags: [...new Set(tags.split(/[,，\s]+/).filter(Boolean))],
+              Tags: [...new Set(i.Tags)],
             }),
           );
         }}
@@ -159,6 +160,11 @@ export function Editor({
             </button>
           </div>
           {links("Links")}
+          {guideStatus && (
+            <small className="guide-status" role="status">
+              {guideStatus}
+            </small>
+          )}
           <label>
             名称
             <input
@@ -197,7 +203,12 @@ export function Editor({
               <input
                 value={tags}
                 placeholder="用逗号或空格分隔"
-                onChange={(e) => tag(e.target.value)}
+                onChange={(e) => {
+                  tag(e.target.value);
+                  patch({
+                    Tags: e.target.value.split(/[,，\s]+/).filter(Boolean),
+                  });
+                }}
               />
             </label>
           </div>
@@ -245,6 +256,7 @@ export function Editor({
             使用笔记
             <textarea
               placeholder="登录步骤、上线流程、注意事项…"
+              rows={i.Notes ? 6 : 3}
               value={i.Notes}
               onChange={(e) => patch({ Notes: e.target.value })}
             />

@@ -13,6 +13,7 @@ async function request<T>(
   method = "GET",
   body?: string,
   signal?: AbortSignal,
+  withGuide = false,
 ): Promise<T> {
   const response = await fetch(new URL("./api/" + path, window.location.href), {
     method,
@@ -23,6 +24,7 @@ async function request<T>(
     signal: signal ?? AbortSignal.timeout(22000),
     headers: {
       "X-Mochi": "1",
+      ...(withGuide ? { "X-Guide": "1" } : {}),
       ...(method === "PUT" || path === "search"
         ? { "Content-Type": "application/json" }
         : {}),
@@ -63,6 +65,8 @@ export const remote = {
           "DELETE",
         )
       : request<Item>("items", "PUT", JSON.stringify(i)),
-  preview: (url: string, signal: AbortSignal) =>
-    request<Schemas["Preview"]>("preview", "POST", url, signal),
+  preview: (url: string, signal: AbortSignal, withGuide = false) =>
+    request<Schemas["Preview"]>("preview", "POST", url, signal, withGuide),
+  guide: (ticket: string, signal: AbortSignal) =>
+    request<Schemas["Guide"]>("guide", "POST", ticket, signal),
 };

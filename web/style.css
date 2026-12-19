@@ -522,6 +522,13 @@ section .row > input:first-child {
   width: 27%;
   flex: none;
 }
+.guide-status {
+  display: block;
+  margin: 6px 0;
+  font-size: 12px;
+  color: var(--rose);
+  line-height: 1.6;
+}
 .preview-status {
   flex: 1;
   color: var(--soft);

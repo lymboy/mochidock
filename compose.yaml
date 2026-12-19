@@ -9,6 +9,8 @@ services:
       APP_HOST: ${APP_HOST:-}
       SESSION_URL: ${SESSION_URL:-}
       ACCOUNT_PATH: ${ACCOUNT_PATH:-}
+      GUIDE_URL: ${GUIDE_URL:-}
+      GUIDE_KEY: ${GUIDE_KEY:-}
     volumes:
       - data:/app/data
     read_only: true

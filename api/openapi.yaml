@@ -84,6 +84,11 @@ paths:
   /preview:
     post:
       operationId: preview
+      parameters:
+        - in: header
+          name: X-Guide
+          description: Request a one-time ticket for an eligible public page.
+          schema: {type: string, enum: ['1']}
       requestBody:
         required: true
         content:
@@ -96,6 +101,23 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Preview'}
         '422': {description: Unavailable or restricted destination}
+        default: {$ref: '#/components/responses/Error'}
+  /guide:
+    post:
+      operationId: guide
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema: {type: string, maxLength: 64, description: Single-use GuideTicket from preview}
+      responses:
+        '200':
+          description: Editable suggestions
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Guide'}
+        '410': {description: Unknown, consumed or expired ticket}
+        '429': {description: Generator busy or quota exhausted}
         default: {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
@@ -120,6 +142,15 @@ components:
         Name: {type: string}
         Description: {type: string}
         Logo: {type: string}
+        GuideTicket: {type: string, description: Expires in 30 seconds}
+    Guide:
+      type: object
+      required: [Description, Group, Tags, Notes]
+      properties:
+        Description: {type: string}
+        Group: {type: string}
+        Tags: {type: array, items: {type: string}}
+        Notes: {type: string}
     Link:
       type: object
       required: [Label, URL]

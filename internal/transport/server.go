@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/lymboy/mochidock/internal/metadata"
 	"github.com/lymboy/mochidock/internal/storage"
 )
 
@@ -14,7 +15,7 @@ type Identity interface {
 	Principal(http.ResponseWriter, *http.Request) (string, bool)
 }
 
-func Handler(store *storage.Store, host string, identity Identity, preview http.HandlerFunc) http.Handler {
+func Handler(store *storage.Store, host string, identity Identity, preview *metadata.Service) http.Handler {
 	mux := http.NewServeMux()
 	health(mux, store)
 	if identity != nil {
@@ -29,7 +30,7 @@ func Handler(store *storage.Store, host string, identity Identity, preview http.
 			respond(w, map[string]string{"mode": "personal"}, nil)
 		})
 	}
-	protect := func(fn operation) http.HandlerFunc {
+	authenticated := func(fn func(http.ResponseWriter, *http.Request, string)) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			r.Body = http.MaxBytesReader(w, r.Body, 512<<10)
 			var owner string
@@ -40,21 +41,24 @@ func Handler(store *storage.Store, host string, identity Identity, preview http.
 					return
 				}
 			}
+			fn(w, r, owner)
+		}
+	}
+	protect := func(fn operation) http.HandlerFunc {
+		return authenticated(func(w http.ResponseWriter, r *http.Request, owner string) {
 			collection, err := store.For(owner)
 			if err == nil {
 				err = fn(w, r, collection)
 			}
 			result(w, err)
-		}
+		})
 	}
 	mux.HandleFunc("GET /api/items", protect(list))
 	mux.HandleFunc("POST /api/search", protect(searchCollection))
 	mux.HandleFunc("PUT /api/items", protect(save))
 	mux.HandleFunc("DELETE /api/items/{id}/{version}", protect(remove))
-	mux.HandleFunc("POST /api/preview", protect(func(w http.ResponseWriter, r *http.Request, _ storage.Collection) error {
-		preview(w, r)
-		return nil
-	}))
+	mux.HandleFunc("POST /api/preview", authenticated(preview.Preview))
+	mux.HandleFunc("POST /api/guide", authenticated(preview.Guide))
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h, _, _ := net.SplitHostPort(r.Host)

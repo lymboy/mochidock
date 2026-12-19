@@ -86,6 +86,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["guide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -99,6 +115,14 @@ export interface components {
             Name: string;
             Description: string;
             Logo: string;
+            /** @description Expires in 30 seconds */
+            GuideTicket?: string;
+        };
+        Guide: {
+            Description: string;
+            Group: string;
+            Tags: string[];
+            Notes: string;
         };
         Link: {
             Label: string;
@@ -297,7 +321,10 @@ export interface operations {
     preview: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Request a one-time ticket for an eligible public page. */
+                "X-Guide"?: "1";
+            };
             path?: never;
             cookie?: never;
         };
@@ -318,6 +345,45 @@ export interface operations {
             };
             /** @description Unavailable or restricted destination */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    guide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/plain": string;
+            };
+        };
+        responses: {
+            /** @description Editable suggestions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Guide"];
+                };
+            };
+            /** @description Unknown */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Generator busy or quota exhausted */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
