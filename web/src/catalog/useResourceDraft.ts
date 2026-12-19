@@ -53,6 +53,12 @@ export function useResourceDraft(initial: Item) {
   const [guideStatus, guideReport] = useState("");
   const pending = useRef<(() => void) | null>(null);
   const active = useRef<AbortController | null>(null);
+  // Track edits synchronously while a preview request is in flight, including
+  // intentional clears. Never spend an AI request on a field we cannot fill.
+  const edited = useRef({
+    Name: !!initial.Name,
+    Description: !!initial.Description,
+  });
 
   function cancel() {
     active.current?.abort();
@@ -75,9 +81,7 @@ export function useResourceDraft(initial: Item) {
       !initial.Version &&
       !url.search &&
       url.protocol === "https:" &&
-      [draft.Description, draft.Group, draft.Notes, draft.Tags].some(
-        (v) => v === undefined,
-      );
+      (!edited.current.Name || !edited.current.Description);
     if (
       !withGuide &&
       draft.Name !== undefined &&
@@ -97,22 +101,42 @@ export function useResourceDraft(initial: Item) {
       try {
         const data = await preview(url.href, signal, withGuide);
         if (signal.aborted) return;
-        if (challengeTitle.test(data.Name)) {
-          report("网站需要验证");
+        const blocked = data.Challenge || challengeTitle.test(data.Name);
+        const name = blocked ? "" : data.Name.trim();
+        const description = blocked ? "" : data.Description.trim();
+        const fields = {
+          Name: name || url.hostname,
+          Description: description,
+          Logo: data.Logo,
+        };
+        suggest(fields);
+        const missing =
+          (!name && !edited.current.Name) ||
+          (!description && !edited.current.Description);
+        if (!withGuide || !missing || !data.GuideTicket) {
+          report(blocked ? "网站需要验证" : "");
           return;
         }
-        const { GuideTicket, Source, ...fields } = data;
-        suggest({ ...fields, Name: fields.Name || url.hostname });
-        report(Source === "profile" ? "已用站点资料" : "");
-        if (!withGuide || !GuideTicket) return;
-        guideReport("AI 正在整理指南，保存时仅保留当前内容");
+        report("");
+        guideReport(
+          blocked ? "未读到网页，AI 正在根据域名补全" : "AI 正在补全缺失的信息",
+        );
         try {
-          const guide = await remote.guide(GuideTicket, signal);
+          const guide = await remote.guide(data.GuideTicket, signal);
           if (signal.aborted) return;
-          suggest((previous) => ({ ...previous, ...guide }));
-          guideReport("AI 已补全空白项，请核对后保存");
+          suggest({
+            ...guide,
+            Name: name || guide.Name || url.hostname,
+            Description: description || guide.Description || "",
+            Logo: fields.Logo,
+          });
+          guideReport(
+            blocked
+              ? "AI 根据域名生成，请核对后保存"
+              : "AI 已补全空白项，请核对后保存",
+          );
         } catch {
-          if (!signal.aborted) guideReport("指南暂不可用，已保留网页信息");
+          if (!signal.aborted) guideReport("AI 暂未补全，可继续手动填写");
         }
       } catch {
         if (!signal.aborted) report("未获取到信息");
@@ -125,6 +149,8 @@ export function useResourceDraft(initial: Item) {
   }
 
   function patch(change: Partial<Item>, immediate = false) {
+    if (change.Name !== undefined) edited.current.Name = true;
+    if (change.Description !== undefined) edited.current.Description = true;
     if (change.Links && change.Links[0].URL !== draft.Links[0].URL) {
       resolve(change.Links[0].URL, immediate);
     }

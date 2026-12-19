@@ -37,8 +37,7 @@ func extract(z *html.Tokenizer, title, summary string) (source, bool) {
 	for {
 		switch z.Next() {
 		case html.ErrorToken:
-			page := source{clean(title, 200), clean(summary, 600), clean(buf.String(), 2400)}
-			return page, page.Title != "" && len(page.Summary)+len(page.Excerpt) >= 50
+			return source{Title: clean(title, 200), Summary: clean(summary, 600), Excerpt: clean(buf.String(), 2400)}, true
 		case html.StartTagToken, html.SelfClosingTagToken:
 			t := z.Token()
 			if t.Data == "input" {

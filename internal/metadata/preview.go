@@ -86,58 +86,73 @@ func (s *Service) Preview(w http.ResponseWriter, r *http.Request, owner string) 
 		http.Error(w, "invalid URL", 400)
 		return
 	}
-	profile, known := homepage(req.URL)
-	wantGuide := s.generator != nil && r.Header.Get("X-Guide") == "1" && publicPage(req.URL)
-	result := map[string]string{}
-	respond := func(title, description, icon string, page *source) {
-		if known {
-			if title == "" || challenge.MatchString(title) {
-				resolved := s.about(ctx, profile)
-				title, description, icon = resolved.Title, resolved.Summary, profile.icon
-				page = &resolved
-				result["Source"] = "profile"
-			}
-			if description == "" {
-				description = profile.page.Summary
-				result["Source"] = "profile"
-			}
-			if icon == "" {
-				icon = profile.icon
-			}
-			if page == nil && result["Source"] == "profile" {
-				page = &profile.page
-			}
-		}
-		result["Name"], result["Description"], result["Logo"] = title, description, icon
-		if wantGuide && page != nil {
-			if id := s.generator.issue(owner, *page); id != "" {
-				result["GuideTicket"] = id
-			}
-		}
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(result)
-	}
-	res, e := s.client.Do(req)
-	if e != nil {
-		if known {
-			respond("", "", "", nil)
-			return
-		}
+	res, err := s.client.Do(req)
+	if err != nil {
 		http.Error(w, "unavailable", 422)
 		return
 	}
 	defer res.Body.Close()
-	if res.StatusCode != 200 || !strings.Contains(res.Header.Get("Content-Type"), "text/html") {
-		if known {
-			respond("", "", "", nil)
-			return
+
+	self, _, err := net.SplitHostPort(r.Host)
+	if err != nil {
+		self = r.Host
+	}
+	domain := homepageDomain(req.URL, self)
+	if domain != homepageDomain(res.Request.URL, self) {
+		domain = ""
+	}
+	wantGuide := s.generator != nil && r.Header.Get("X-Guide") == "1" && publicPage(req.URL) && publicPage(res.Request.URL)
+
+	var meta metadata
+	var page source
+	switch {
+	case res.StatusCode == 200 && strings.Contains(strings.ToLower(res.Header.Get("Content-Type")), "text/html"):
+		z := html.NewTokenizer(io.LimitReader(res.Body, 512<<10))
+		meta = readHead(z, res)
+		// A complete preview never needs a paid request, even when the
+		// client asks for a ticket or other fields are still empty.
+		wantGuide = wantGuide && (meta.Name == "" || meta.Description == "")
+		if wantGuide && !meta.Challenge {
+			var ok bool
+			page, ok = extract(z, meta.Name, meta.Description)
+			if !ok {
+				wantGuide = false
+			}
 		}
+	case domain != "" && (res.StatusCode == 403 || res.StatusCode == 429 || res.StatusCode == 503):
+		meta.Challenge = true
+	default:
 		http.Error(w, "no HTML", 422)
 		return
 	}
-	z := html.NewTokenizer(io.LimitReader(res.Body, 512<<10))
-	var title, description, icon, siteName string
-	var article *source
+
+	if domain != "" && meta.Logo == "" {
+		meta.Logo = req.URL.Scheme + "://" + req.URL.Host + "/favicon.ico"
+	}
+	if wantGuide {
+		// If there is no page content, offer the model only the public domain.
+		// Never attach a verification page or invent a summary for a deep link.
+		if page.Summary == "" && len(page.Excerpt) < 50 {
+			page.Domain = domain
+		}
+		if page.Domain != "" || page.Title != "" || page.Summary != "" || page.Excerpt != "" {
+			meta.GuideTicket = s.generator.issue(owner, page)
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(meta)
+}
+
+type metadata struct {
+	Name, Description, Logo string
+	Challenge               bool   `json:",omitempty"`
+	GuideTicket             string `json:",omitempty"`
+}
+
+// Keep independently useful fields from the HTML, Open Graph and Twitter cards.
+func readHead(z *html.Tokenizer, res *http.Response) metadata {
+	var fields = make(map[string]string)
+	var icon string
 loop:
 	for {
 		switch z.Next() {
@@ -145,43 +160,47 @@ loop:
 			break loop
 		case html.StartTagToken, html.SelfClosingTagToken:
 			t := z.Token()
-			a := map[string]string{}
-			for _, v := range t.Attr {
-				a[v.Key] = v.Val
-			}
-			switch t.Data {
-			case "body":
-				if title == "" {
-					title = siteName
-				}
-				if wantGuide && publicPage(res.Request.URL) && !challenge.MatchString(strings.TrimSpace(title)) {
-					if page, ok := extract(z, title, description); ok {
-						article = &page
-					}
-				}
+			if t.Data == "body" {
 				break loop
-			case "title":
-				if title == "" && z.Next() == html.TextToken {
-					title = z.Token().Data
+			}
+			if t.Data == "title" && z.Next() == html.TextToken {
+				fields["title"] = strings.TrimSpace(string(z.Text()))
+				continue
+			}
+			if t.Data != "meta" && t.Data != "link" {
+				continue
+			}
+			a := make(map[string]string)
+			for _, v := range t.Attr {
+				a[v.Key] = strings.TrimSpace(v.Val)
+			}
+			if t.Data == "meta" && a["content"] != "" {
+				key := a["property"]
+				if key == "" {
+					key = a["name"]
 				}
-			case "meta":
-				if a["property"] == "og:site_name" || a["name"] == "application-name" && siteName == "" {
-					siteName = a["content"]
+				if key = strings.ToLower(key); key != "title" {
+					fields[key] = a["content"]
 				}
-				if a["property"] == "og:title" {
-					title = a["content"]
-				}
-				if a["property"] == "og:description" || description == "" && a["name"] == "description" {
-					description = a["content"]
-				}
-			case "link":
-				if strings.Contains(a["rel"], "icon") && a["href"] != "" && icon == "" {
-					if u, err := res.Request.URL.Parse(a["href"]); err == nil && u.Host == res.Request.URL.Host && catalog.ValidURL(u.String()) {
-						icon = u.String()
-					}
+			}
+			if t.Data == "link" && strings.Contains(strings.ToLower(a["rel"]), "icon") && a["href"] != "" && icon == "" {
+				if u, err := res.Request.URL.Parse(a["href"]); err == nil && u.Host == res.Request.URL.Host && catalog.ValidURL(u.String()) {
+					icon = u.String()
 				}
 			}
 		}
 	}
-	respond(strings.TrimSpace(title), strings.TrimSpace(description), icon, article)
+	first := func(keys ...string) string {
+		for _, key := range keys {
+			if fields[key] != "" {
+				return fields[key]
+			}
+		}
+		return ""
+	}
+	name := first("og:title", "title", "twitter:title", "og:site_name", "application-name")
+	if challenge.MatchString(fields["title"]) || challenge.MatchString(name) {
+		return metadata{Challenge: true}
+	}
+	return metadata{Name: name, Description: first("og:description", "description", "twitter:description"), Logo: icon}
 }

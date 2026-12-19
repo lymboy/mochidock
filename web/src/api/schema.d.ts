@@ -115,19 +115,17 @@ export interface components {
             Name: string;
             Description: string;
             Logo: string;
-            /**
-             * @description Used reviewed homepage details for missing or challenged metadata
-             * @enum {string}
-             */
-            Source?: "profile";
+            /** @description Verification page or unavailable homepage. Its contents are excluded. */
+            Challenge?: boolean;
             /** @description Expires in 30 seconds */
             GuideTicket?: string;
         };
         Guide: {
-            Description: string;
-            Group: string;
-            Tags: string[];
-            Notes: string;
+            Name?: string;
+            Description?: string;
+            Group?: string;
+            Tags?: string[];
+            Notes?: string;
         };
         Link: {
             Label: string;
@@ -327,7 +325,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Request a one-time ticket for an eligible public page. */
+                /** @description Request a one-time ticket only when the public page lacks a name or description. */
                 "X-Guide"?: "1";
             };
             path?: never;

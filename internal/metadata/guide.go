@@ -17,16 +17,18 @@ import (
 )
 
 type source struct {
+	Domain  string `json:"domain,omitempty"`
 	Title   string `json:"title"`
 	Summary string `json:"summary"`
 	Excerpt string `json:"excerpt"`
 }
 
 type guide struct {
-	Description string
-	Group       string
-	Tags        []string
-	Notes       string
+	Name        string   `json:",omitempty"`
+	Description string   `json:",omitempty"`
+	Group       string   `json:",omitempty"`
+	Tags        []string `json:",omitempty"`
+	Notes       string   `json:",omitempty"`
 }
 
 type ticket struct {
@@ -156,16 +158,28 @@ func (g *generator) generate(ctx context.Context, page source) (guide, error) {
 	if err != nil || len(data) > 16384 || json.Unmarshal(data, &out) != nil {
 		return guide{}, denied
 	}
-	valid := func(v string, n int) bool {
-		return strings.TrimSpace(v) != "" && utf8.RuneCountInString(v) <= n && !unsafeOutput.MatchString(v)
-	}
-	if !valid(out.Description, 140) || !valid(out.Group, 24) || !valid(out.Notes, 600) || len(out.Tags) == 0 || len(out.Tags) > 5 {
-		return guide{}, denied
-	}
-	for _, t := range out.Tags {
-		if !valid(t, 32) || strings.ContainsAny(t, ",， \t\n") {
-			return guide{}, denied
+	field := func(v string, n int) string {
+		if utf8.RuneCountInString(v) > n || unsafeOutput.MatchString(v) {
+			return ""
 		}
+		return strings.TrimSpace(v)
+	}
+	out.Name = field(out.Name, 100)
+	out.Description = field(out.Description, 140)
+	out.Group = field(out.Group, 24)
+	out.Notes = field(out.Notes, 600)
+	tags := out.Tags[:0]
+	for _, t := range out.Tags {
+		if t = field(t, 32); t != "" && !strings.ContainsAny(t, ",， \t\n") {
+			tags = append(tags, t)
+			if len(tags) == 5 {
+				break
+			}
+		}
+	}
+	out.Tags = tags
+	if out.Name == "" && out.Description == "" && out.Notes == "" {
+		return guide{}, denied
 	}
 	return out, nil
 }

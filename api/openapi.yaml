@@ -87,7 +87,7 @@ paths:
       parameters:
         - in: header
           name: X-Guide
-          description: Request a one-time ticket for an eligible public page.
+          description: Request a one-time ticket only when the public page lacks a name or description.
           schema: {type: string, enum: ['1']}
       requestBody:
         required: true
@@ -142,12 +142,13 @@ components:
         Name: {type: string}
         Description: {type: string}
         Logo: {type: string}
-        Source: {type: string, enum: [profile], description: Used reviewed homepage details for missing or challenged metadata}
+        Challenge: {type: boolean, description: Verification page or unavailable homepage. Its contents are excluded.}
         GuideTicket: {type: string, description: Expires in 30 seconds}
     Guide:
       type: object
-      required: [Description, Group, Tags, Notes]
+      minProperties: 1
       properties:
+        Name: {type: string}
         Description: {type: string}
         Group: {type: string}
         Tags: {type: array, items: {type: string}}
