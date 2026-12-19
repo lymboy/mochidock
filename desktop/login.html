@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>{{if .Account}}账号与退出{{else}}登录{{end}} · 麻薯屋</title>
+<link rel="icon" href="/bunny.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(ellipse at 20% 5%,#ffebee,transparent 68%),linear-gradient(142deg,#fffaf5,#f5eeff);color:#322b43;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(410px,100%);background:#fff;border-radius:28px;padding:36px clamp(24px,7vw,44px);box-shadow:0 20px 75px #944b7615}
+header{text-align:center;margin-bottom:24px}img{display:block;margin:0 auto 14px}b{color:#b3355a;font-size:12px;letter-spacing:.25em}h1{font-size:26px;letter-spacing:.02em;margin:5px 0}p{font-size:14px;margin:0;color:#756e82}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}input,button,a{display:block;width:100%;font:inherit;border-radius:12px;padding:11px 14px}input{background:#fbf9fc;border:1px solid #e5dfed;color:inherit}input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #f4a9c1;outline-offset:2px}
+button,a{margin-top:22px;font-weight:600;cursor:pointer;background:#c03664;color:white;border:0;text-align:center;text-decoration:none}button:hover{background:#ab2d56}footer{display:flex;gap:10px}footer>*{flex:1}footer button,a{margin-top:12px;background:#fff1f5;color:#ad315a}footer button:hover,a:hover{background:#ffe3ed}aside{font-size:14px;color:#a02f4d;background:#fff3f5;padding:10px 12px;border-radius:12px}
+</style>
+</head>
+<body><main>
+<header><img src="/bunny.svg" width="76" height="70" alt=""><b>MOCHIDOCK</b>
+{{if .Account}}<h1>账号与退出</h1><p>本地管理员 · admin</p>
+{{else}}<h1>登录麻薯屋</h1><p>使用这台电脑上的本地账号</p>{{end}}</header>
+{{if .Message}}<aside role="status">{{.Message}}</aside>{{end}}
+{{if .Account}}
+<form method="post" action="/auth/password">
+<input type="hidden" name="username" value="admin" autocomplete="username">
+<label for="password">当前密码</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+<label for="new">新密码</label><input id="new" name="new" type="password" autocomplete="new-password" placeholder="8 至 72 字节" required>
+<label for="confirm">确认新密码</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" required>
+<button>修改密码</button></form>
+<footer><a href="/">返回麻薯屋</a><form method="post" action="/auth/logout"><button>退出登录</button></form></footer>
+{{else}}
+<form method="post" action="/auth/login">
+<label for="username">账号</label><input id="username" autocomplete="username" name="username" value="admin" required>
+<label for="password">密码</label><input id="password" type="password" name="password" autocomplete="current-password" autofocus required>
+<button>登录</button></form>
+{{end}}
+</main></body></html>

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=MochiDock
+Name[zh_CN]=麻薯屋
+Comment=Organize personal links and notes
+Comment[zh_CN]=管理个人收藏、环境地址与笔记
+Categories=Utility;Network;
+Keywords=Bookmarks;Links;Notes;
+Icon=mochidock
+Exec=/usr/bin/mochidock
+Terminal=false
+StartupNotify=false

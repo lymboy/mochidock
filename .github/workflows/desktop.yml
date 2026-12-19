@@ -1,0 +1,91 @@
+name: Desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - 'web/**'
+      - 'internal/**'
+      - 'go.*'
+      - 'deploy/oidc/**'
+      - '.github/workflows/desktop.yml'
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build embedded React and Go executable
+        shell: pwsh
+        run: ./desktop/build.ps1
+      - name: Exercise Windows executable in Chrome with SQLite
+        shell: pwsh
+        run: |
+          node desktop/journey.mjs desktop/MochiDock-windows-amd64.exe "$env:RUNNER_TEMP"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MochiDock-windows-amd64
+          if-no-files-found: error
+          path: |
+            desktop/MochiDock-windows-amd64.exe
+            desktop/MochiDock-windows-amd64.exe.sha256
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            target: ubuntu-amd64
+          - runner: macos-15
+            target: macos-universal
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Embed the release UI and package the application
+        run: |
+          npm ci --prefix web
+          VITE_DEMO=false npm run build --prefix web -- --outDir ../desktop/dist
+          bash desktop/package.sh "$RUNNER_TEMP/release"
+      - name: Verify the Ubuntu package, launcher and browser session
+        if: runner.os == 'Linux'
+        run: |
+          sudo dpkg --install "$RUNNER_TEMP/release/MochiDock-ubuntu-amd64.deb"
+          test -f /usr/share/applications/mochidock.desktop
+          node desktop/journey.mjs /usr/bin/mochidock "$RUNNER_TEMP"
+      - name: Verify the macOS application bundle and browser session
+        if: runner.os == 'macOS'
+        run: |
+          ditto -xk "$RUNNER_TEMP/release/MochiDock-macos-universal.zip" "$RUNNER_TEMP/installed"
+          bundle="$RUNNER_TEMP/installed/MochiDock.app"
+          codesign --verify --strict "$bundle"
+          lipo -verify_arch arm64 x86_64 "$bundle/Contents/MacOS/MochiDock"
+          node desktop/journey.mjs "$bundle/Contents/MacOS/MochiDock" "$RUNNER_TEMP"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MochiDock-${{ matrix.target }}
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/release/MochiDock-*.deb
+            ${{ runner.temp }}/release/MochiDock-*.zip
