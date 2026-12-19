@@ -1,7 +1,8 @@
 import { useEffect, useState, useRef } from "react";
-import { Plus, Trash2, WandSparkles, X } from "lucide-react";
-import { demo, preview, type Item } from "../../store";
+import { Plus, Trash2, X } from "lucide-react";
+import type { Item } from "../../store";
 import { Logo } from "./Logo";
+import { useResourceDraft } from "./useResourceDraft";
 export function Editor({
   item,
   groups,
@@ -13,8 +14,8 @@ export function Editor({
   commit: (i: Item, remove?: boolean) => Promise<void>;
   close: () => void;
 }) {
-  const [i, set] = useState(item),
-    [busy, wait] = useState(false),
+  const { item: i, patch, status, flush } = useResourceDraft(item);
+  const [busy, wait] = useState(false),
     [msg, say] = useState(""),
     [deleting, confirm] = useState(false);
   const [tags, tag] = useState(i.Tags.join(", "));
@@ -23,7 +24,6 @@ export function Editor({
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
-  const patch = (x: Partial<Item>) => set((prev) => ({ ...prev, ...x }));
   async function run(action: () => Promise<void>) {
     wait(true);
     say("");
@@ -42,6 +42,11 @@ export function Editor({
       <section>
         <div className="line">
           <b>{isDoc ? "关联文档" : "访问地址"}</b>
+          {!isDoc && (
+            <small className="preview-status" role="status">
+              {status}
+            </small>
+          )}
           <button
             type="button"
             onClick={() => patch({ [k]: [...rows, { Label: "", URL: "" }] })}
@@ -64,41 +69,21 @@ export function Editor({
                     f === "URL" ? "https://…" : isDoc ? "文档名称" : "环境名称"
                   }
                   value={l[f]}
+                  onBlur={!isDoc && n === 0 && f === "URL" ? flush : undefined}
                   onChange={(e) =>
-                    patch({
-                      [k]: rows.map((x, j) =>
-                        n === j ? { ...x, [f]: e.target.value } : x,
-                      ),
-                    })
+                    patch(
+                      {
+                        [k]: rows.map((x, j) =>
+                          n === j ? { ...x, [f]: e.target.value } : x,
+                        ),
+                      },
+                      (e.nativeEvent as InputEvent).inputType ===
+                        "insertFromPaste",
+                    )
                   }
                 />
               ))}
-              {!n && !isDoc ? (
-                !demo && (
-                  <button
-                    title="解析网址"
-                    type="button"
-                    onClick={() =>
-                      run(async () => {
-                        const data = await preview(l.URL);
-                        patch({
-                          Name: i.Name || data.Name || "",
-                          Description: i.Description || data.Description || "",
-                          Logo: i.Logo || data.Logo || "",
-                        });
-                        say(
-                          data.Name || data.Description || data.Logo
-                            ? "已尝试补全空白字段，请核对"
-                            : "页面未提供元数据",
-                        );
-                      })
-                    }
-                  >
-                    <WandSparkles />
-                    解析
-                  </button>
-                )
-              ) : (
+              {(n > 0 || isDoc) && (
                 <button
                   type="button"
                   title="移除此行"

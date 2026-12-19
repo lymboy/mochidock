@@ -522,6 +522,12 @@ section .row > input:first-child {
   width: 27%;
   flex: none;
 }
+.preview-status {
+  flex: 1;
+  color: var(--soft);
+  font-size: 12px;
+  white-space: nowrap;
+}
 textarea {
   min-height: 80px;
   resize: vertical;

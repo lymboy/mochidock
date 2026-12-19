@@ -63,5 +63,6 @@ export const remote = {
           "DELETE",
         )
       : request<Item>("items", "PUT", JSON.stringify(i)),
-  preview: (url: string) => request<Schemas["Preview"]>("preview", "POST", url),
+  preview: (url: string, signal: AbortSignal) =>
+    request<Schemas["Preview"]>("preview", "POST", url, signal),
 };

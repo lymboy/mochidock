@@ -18,8 +18,9 @@ try {
   await field("LinksURL0").fill("https://example.org");
   await field("LinksLabel0").fill("生产");
   if (process.env.PARSE) {
-    await page.getByTitle("解析网址").click();
-    await page.locator('input[value="Example Domain"]').waitFor();
+    await page
+      .locator('input[value="Example Domain"]')
+      .waitFor({ timeout: 9000 });
   }
   await page.getByPlaceholder("例如 GitLab").fill(name);
   await button("添加环境").click();
