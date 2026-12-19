@@ -27,3 +27,7 @@ MochiDock 使用服务器端会话校验。用户或企业可将自己的登录�
 建议使用独立的可信站点、HTTPS、HttpOnly 和 Secure Cookie。限制 Cookie 的作用路径，确保验证请求能收到对应 Cookie。账号页和工作台必须在同源下。如果需要隐藏工作台 HTML，可让入口代理先向 API 发送 `GET /api/access`，携带 Cookie 和 `X-Mochi: 1`，只在 204 时返回页面，401 跳转登录，其他错误保持拒绝。此端点只在 external 模式注册。不要将验证器直接暴露到公网。
 
 `GET /health/live` 反映进程存活状态，`GET /health/ready` 会检查数据库连接。这两个探针适合容器内部调用。它们不能代替真实的登录、跨账号访问与退出回归。
+
+## OpenID Connect
+
+使用支持授权码和 PKCE 的身份平台时，可部署 [OIDC 会话适配器](../deploy/oidc/README.md)。适配器处理登录、回调、令牌验证与应用退出，复用上述 external 模式。
