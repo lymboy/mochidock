@@ -12,7 +12,7 @@
     <a href="https://github.com/lymboy/mochidock/actions/workflows/verify.yml"><img alt="数据库与浏览器测试" src="https://github.com/lymboy/mochidock/actions/workflows/verify.yml/badge.svg"></a>
     <a href="https://lymboy.github.io/mochidock/"><img alt="在线演示" src="https://img.shields.io/badge/Live-Demo-8464bf?style=flat-square"></a>
   </p>
-  <p><a href="https://lymboy.github.io/mochidock/"><b>在线试用 ↗</b></a>　·　<a href="#desktop"><b>下载桌面版 ↓</b></a>　·　<a href="#quick">Docker 启动</a>　·　<a href="#storage">存储与登录</a>　·　<a href="#dev">参与开发</a></p>
+  <p><a href="https://lymboy.github.io/mochidock/"><b>在线试用</b></a> · <a href="#desktop"><b>桌面下载</b></a> · <a href="#quick">Docker</a> · <a href="#storage">配置</a> · <a href="#dev">开发</a></p>
 </div>
 
 **MochiDock 麻薯屋** 是一款个人网址与笔记管理工具。工作时，把代码仓库、集群和监控面板按项目整理。下班后，也可以用它收藏旅行攻略、设计灵感和正在学的课程。
