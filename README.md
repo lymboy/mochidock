@@ -203,7 +203,7 @@ volumes:
 
 ## 本地开发
 
-先读 [项目导览与维护约定](Agent.md)。运行独立 API 和前端需要 Go 1.24.10 或更高版本、C 编译器（SQLite 使用 CGO）、Node.js 24 和 npm。桌面版和 OIDC 适配器使用单独的 Go 模块，构建步骤见 [桌面打包指南](docs/desktop.md#build) 和 [OIDC 接入指南](deploy/oidc/README.md)。
+先读 [项目导览与维护约定](AGENTS.md)。运行独立 API 和前端需要 Go 1.24.10 或更高版本、C 编译器（SQLite 使用 CGO）、Node.js 24 和 npm。桌面版和 OIDC 适配器使用单独的 Go 模块，构建步骤见 [桌面打包指南](docs/desktop.md#build) 和 [OIDC 接入指南](deploy/oidc/README.md)。
 
 ```sh
 # 终端一 · 项目根目录
