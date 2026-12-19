@@ -29,7 +29,7 @@ var ui embed.FS
 
 func main() {
 	filename := flag.String("config", os.Getenv("MOCHI_CONFIG"), "path to application.properties")
-	quiet := flag.Bool("no-browser", false, "do not open the browser")
+	quiet := flag.Bool("no-browser", false, "run only the loopback service, without window or tray")
 	flag.Parse()
 	cfg, err := load(*filename)
 	if err == nil {
@@ -69,17 +69,16 @@ func run(ctx context.Context, c config, graphical bool) error {
 		return fmt.Errorf("cannot start %s login: %w", c.mode, err)
 	}
 	api := transport.Handler(store, "", id, preview)
-	server := http.Server{Handler: handler(c, id, api), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 25 * time.Second, IdleTimeout: 60 * time.Second}
+	var shell *desktopShell
+	if graphical {
+		shell = newShell(c)
+	}
+	server := http.Server{Handler: handler(c, id, api, shell), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 25 * time.Second, IdleTimeout: 60 * time.Second}
 	done := make(chan error, 1)
 	go func() { done <- server.Serve(listener) }()
 	fmt.Printf("Open %s/  |  %s  |  %s\nPress Ctrl+C to stop.\n", c.origin, c.mode, c.driver)
-	if graphical && c.browser {
-		if err := openBrowser(c.origin + "/"); err != nil {
-			log.Print("Open the address above in your browser.")
-		}
-	}
 	if graphical {
-		tray(ctx, c)
+		err = shell.run(ctx, c)
 	} else {
 		select {
 		case <-ctx.Done():
@@ -89,10 +88,10 @@ func run(ctx context.Context, c config, graphical bool) error {
 	}
 	drain, finish := context.WithTimeout(context.Background(), 15*time.Second)
 	defer finish()
-	return server.Shutdown(drain)
+	return errors.Join(err, server.Shutdown(drain))
 }
 
-func handler(c config, id identity, api http.Handler) http.Handler {
+func handler(c config, id identity, api http.Handler, shell *desktopShell) http.Handler {
 	dir, _ := fs.Sub(ui, "dist")
 	assets := http.FileServerFS(dir)
 	auth := http.StripPrefix("/auth", id.auth)
@@ -123,7 +122,15 @@ func handler(c config, id identity, api http.Handler) http.Handler {
 				http.Error(w, "identity unavailable", status)
 				return
 			}
+			if shell != nil && c.webview {
+				w.Header().Set("Content-Type", "text/html; charset=utf-8")
+				w.Write(shell.index)
+				return
+			}
 			assets.ServeHTTP(w, r)
+		case p == "/desktop.js" && shell != nil && c.webview:
+			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+			w.Write(nativeScript)
 		case p == "/bunny.svg" || p == "/studio.svg" || strings.HasPrefix(p, "/assets/") && fs.ValidPath(p[1:]) && !strings.Contains(p[8:], "/"):
 			assets.ServeHTTP(w, r)
 		default:

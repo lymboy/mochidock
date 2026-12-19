@@ -7,8 +7,10 @@ out=$(cd "$output" && pwd)
 cd "$(dirname "$0")"
 test -f dist/index.html
 export CGO_ENABLED=1
-go vet ./...
-build() { go build -mod=readonly -trimpath -ldflags='-s -w' -o "$1" .; }
+tags=production
+if [[ "$(uname -s)" == Linux ]]; then tags+=,gtk3; fi
+go vet -tags "$tags" ./...
+build() { go build -tags "$tags" -mod=readonly -trimpath -ldflags='-s -w' -o "$1" .; }
 case "$(uname -s)" in
  Darwin)
   app="$out/MochiDock.app/Contents"
@@ -38,12 +40,12 @@ case "$(uname -s)" in
   install -m 644 bunny.png "$pkg/usr/share/icons/hicolor/256x256/apps/mochidock.png"
   cat > "$pkg/DEBIAN/control" <<CONTROL
 Package: mochidock
-Version: 0.1.0
+Version: 0.2.0
 Architecture: $arch
 Section: utils
 Priority: optional
 Maintainer: MochiDock <mochidock@users.noreply.github.com>
-Depends: libc6 (>= 2.35), xdg-utils
+Depends: libc6 (>= 2.35), libgtk-3-0, libwebkit2gtk-4.1-0, xdg-utils
 Recommends: zenity
 Description: Personal launchpad with a local SQLite database and optional OIDC
 CONTROL

@@ -4,7 +4,7 @@
 
 ## 打开应用
 
-- **Windows x64**　双击 `MochiDock-windows-amd64.exe`，任务栏通知区域会出现兔子图标。程序可以放在任意目录。
+- **Windows x64**　双击 `MochiDock-windows-amd64.exe`，任务栏通知区域会出现兔子图标。程序可以放在任意目录。独立窗口需要 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
 - **macOS 14 及以上**　解压 ZIP，把 `MochiDock.app` 移到「应用程序」。菜单栏提供打开、查看配置目录与退出操作。通用包内含 arm64 和 x86_64。
 - **Ubuntu 22.04 及以上的 x64 桌面**　在下载目录执行 `sudo apt install ./MochiDock-ubuntu-amd64.deb`，安装后以普通用户从应用菜单启动。托盘需要桌面环境支持 AppIndicator。也可运行 `mochidock --no-browser` 手动访问服务，按 Ctrl+C 退出。
 
@@ -12,7 +12,17 @@
 
 > 首次登录使用 `admin` 和 `123456`。请立即在「账号与退出」修改密码。初始密码公开，同一台计算机上的其他进程和用户也可能访问回环端口。请勿将端口转发到其他网络。应用保存 bcrypt 密码哈希，修改密码后会使已有本地会话全部失效。重新启动不会重置密码。
 
-关闭浏览器标签页后程序会继续运行。用托盘菜单「退出麻薯屋」停止服务。当前 Windows 版本未做 Authenticode 签名，macOS 版本仅作本地签名，未经 Apple 公证。系统可能提示未知来源或阻止启动。请核对发布页的 SHA-256 与来源，按所在环境的软件信任规则安装。
+### 选择打开方式
+
+| 方式 | 行为 |
+| --- | --- |
+| `desktop.mode=webview`（默认） | Wails 3 使用系统 WebView，打开一个独立窗口。点击收藏在默认浏览器打开，导出 JSON 时请选择新文件名。关闭主窗口会退出应用 |
+| `desktop.mode=browser` | 仅启动本机服务和托盘，自动打开默认浏览器。关掉标签页后仍可从托盘重新打开，选择「退出麻薯屋」停止服务 |
+| `--no-browser` | 优先于上述配置，关闭窗口和托盘。手动打开本机地址，按 Ctrl+C 停止。Linux 桌面包仍依赖 GTK 和 WebKitGTK，无桌面环境的主机请使用[服务端版本](../README.md#quick) |
+
+窗口和浏览器访问同一个回环服务，收藏存在同一份数据库。登录 Cookie、主题及布局偏好由各自的浏览器环境保存，切换后可能需要重新登录或刷新。旧版配置缺少 `desktop.mode` 时使用独立窗口，已有配置文件、密码及收藏会保留。可通过环境变量 `DESKTOP_MODE=browser` 临时切换。
+
+当前 Windows 版本未做 Authenticode 签名，macOS 版本仅作本地签名，未经 Apple 公证。系统可能提示未知来源或阻止启动。请核对发布页的 SHA-256 与来源，按所在环境的软件信任规则安装。
 
 ## 配置与备份
 
@@ -32,13 +42,14 @@
 
 ```properties
 server.port=18760
+desktop.mode=webview
 browser.open=true
 auth.mode=local
 db.driver=sqlite3
 preview.concurrency=4
 ```
 
-`browser.open=false` 保留托盘，但不自动打开网页。`--no-browser` 同时关闭托盘，适用于终端运行。端口被占用时先检查应用是否已在运行，或修改 `server.port`。网站解析并发数为 1 至 32。如需 [AI 补全](../README.md)，设置 `guide.url` 和 `guide.key`。
+`browser.open=false` 保留托盘，启动时不显示窗口或打开浏览器。端口被占用时先检查应用是否已在运行，或修改 `server.port`。网站解析并发数为 1 至 32。如需 [AI 补全](../README.md)，设置 `guide.url` 和 `guide.key`。
 
 ### 更换数据库
 
@@ -55,7 +66,7 @@ preview.concurrency=4
 <a id="oidc"></a>
 ## OIDC
 
-桌面版与 [服务器适配器](../deploy/oidc/README.md) 共用客户端代码。桌面版直接在进程内完成验证，无需另开验证服务。每次访问个人数据都会校验用户授权。
+桌面版与 [服务器适配器](../deploy/oidc/README.md) 共用客户端代码。桌面版直接在进程内完成验证，无需另开验证服务。每次访问个人数据都会校验用户授权。`auth.mode=oidc` 时整个应用自动使用系统浏览器，方便复用已有的统一登录会话。身份提供方的页面不会进入桌面 WebView。
 
 1. 在身份平台单独登记应用，精确填写回调地址 `http://127.0.0.1:18760/auth/callback`。改端口时同步更新。提供方需要允许回环 HTTP 回调，支持 Discovery、授权码、PKCE S256、`client_secret_basic`、`openid`、UserInfo 和令牌撤销。
 2. 将配置中的 `auth.mode` 改成 `oidc`，补齐下面的参数。请为自己管理的每个安装单独配置凭据，避免把共享密钥打进安装包。仅支持公共客户端的身份平台暂不适用。
@@ -83,7 +94,7 @@ OIDC 模式关闭本地登录入口。配置错误、发现服务不可达或验
 ./desktop/build.ps1
 ```
 
-macOS 需要 Xcode 命令行工具，Ubuntu 需要 gcc、libc 开发文件和 dpkg-deb。
+macOS 需要 Xcode 命令行工具。Ubuntu 22.04+ 使用 GTK 3 构建，先执行 `sudo apt install build-essential pkg-config dpkg-dev libgtk-3-dev libwebkit2gtk-4.1-dev`。
 
 ```bash
 npm ci --prefix web
@@ -92,3 +103,5 @@ bash desktop/package.sh .agent-work/desktop-build
 ```
 
 构建应在新的输出目录运行。集成验证通过 `node desktop/journey.mjs <可执行文件> <已有的临时目录>` 启动真实程序和 Chrome，在隔离用户目录里执行登录、收藏、改密、重启、读取和退出，并直接核对 SQLite 记录。完整步骤见 [Desktop 工作流](../.github/workflows/desktop.yml)。
+
+`node desktop/window.mjs <已有的临时目录>` 额外构建一个带 DOM 自动化脚本的测试程序，在真实系统 WebView 内登录、保存、刷新并加星，再读取 SQLite 核对结果。测试脚本只通过 Go overlay 加入测试程序，不进入发布包。Linux CI 使用 Xvfb 提供显示环境。

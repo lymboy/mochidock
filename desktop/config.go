@@ -20,7 +20,7 @@ var defaults []byte
 
 type config struct {
 	file, address, origin, mode, driver, dsn string
-	browser                                  bool
+	autoOpen, webview                        bool
 	concurrency                              int
 	values                                   map[string]string
 }
@@ -66,7 +66,7 @@ func load(filename string) (config, error) {
 		return c, errors.New("invalid UTF-8 properties file")
 	}
 	c.values = map[string]string{}
-	for _, key := range []string{"server.port", "browser.open", "auth.mode", "db.driver", "db.dsn", "oidc.issuer", "oidc.client.id", "oidc.client.secret", "account.url", "preview.concurrency", "guide.url", "guide.key"} {
+	for _, key := range []string{"server.port", "desktop.mode", "browser.open", "auth.mode", "db.driver", "db.dsn", "oidc.issuer", "oidc.client.id", "oidc.client.secret", "account.url", "preview.concurrency", "guide.url", "guide.key"} {
 		value := props.GetString(key, "")
 		name := strings.ReplaceAll(strings.ToUpper(key), ".", "_")
 		if override, ok := os.LookupEnv(name); ok {
@@ -87,7 +87,7 @@ func load(filename string) (config, error) {
 	c.address = net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
 	c.origin = "http://" + c.address
 	c.values["APP_URL"] = c.origin + "/"
-	c.browser, err = strconv.ParseBool(c.values["BROWSER_OPEN"])
+	c.autoOpen, err = strconv.ParseBool(c.values["BROWSER_OPEN"])
 	if err != nil {
 		return c, errors.New("browser.open must be true or false")
 	}
@@ -96,6 +96,14 @@ func load(filename string) (config, error) {
 		return c, errors.New("preview.concurrency must be 1 to 32")
 	}
 	c.mode = c.values["AUTH_MODE"]
+	switch c.values["DESKTOP_MODE"] {
+	case "", "webview":
+		// Keep the identity provider and its SSO cookies in the system browser.
+		c.webview = c.mode == "local"
+	case "browser":
+	default:
+		return c, errors.New("desktop.mode must be webview or browser")
+	}
 	switch c.mode {
 	case "local":
 		for _, key := range []string{"OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "ACCOUNT_URL"} {

@@ -34,6 +34,9 @@ jobs:
         shell: pwsh
         run: |
           node desktop/journey.mjs desktop/MochiDock-windows-amd64.exe "$env:RUNNER_TEMP"
+      - name: Exercise the WebView2 window with SQLite
+        shell: pwsh
+        run: node desktop/window.mjs "$env:RUNNER_TEMP"
       - uses: actions/upload-artifact@v7
         with:
           name: MochiDock-windows-amd64
@@ -63,6 +66,11 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - name: Install GTK and WebKitGTK for Wails
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev xvfb dbus-x11
       - name: Embed the release UI and package the application
         run: |
           npm ci --prefix web
@@ -74,6 +82,7 @@ jobs:
           sudo dpkg --install "$RUNNER_TEMP/release/MochiDock-ubuntu-amd64.deb"
           test -f /usr/share/applications/mochidock.desktop
           node desktop/journey.mjs /usr/bin/mochidock "$RUNNER_TEMP"
+          dbus-run-session -- xvfb-run -a node desktop/window.mjs "$RUNNER_TEMP"
       - name: Verify the macOS application bundle and browser session
         if: runner.os == 'macOS'
         run: |
@@ -82,6 +91,7 @@ jobs:
           codesign --verify --strict "$bundle"
           lipo "$bundle/Contents/MacOS/MochiDock" -verify_arch arm64 x86_64
           node desktop/journey.mjs "$bundle/Contents/MacOS/MochiDock" "$RUNNER_TEMP"
+          node desktop/window.mjs "$RUNNER_TEMP"
       - uses: actions/upload-artifact@v7
         with:
           name: MochiDock-${{ matrix.target }}

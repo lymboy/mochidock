@@ -31,7 +31,16 @@
 | **macOS 14+** · Apple Silicon / Intel | [通用版 ZIP ↓](https://github.com/lymboy/mochidock/releases/latest/download/MochiDock-macos-universal.zip) | 解压，将 `MochiDock.app` 拖到「应用程序」 |
 | **Ubuntu 22.04+** · x64 桌面 | [安装包 DEB ↓](https://github.com/lymboy/mochidock/releases/latest/download/MochiDock-ubuntu-amd64.deb) | 安装后在应用菜单搜索「麻薯屋」 |
 
-桌面版内置 React 前端、Go 服务和 SQLite，无需另装运行环境。启动后默认浏览器会打开 [127.0.0.1:18760](http://127.0.0.1:18760/)。关闭网页后，仍可从托盘或菜单栏重新打开、查看配置目录或退出。
+**双击就能用。** 桌面版把 React 前端、Go 服务和 SQLite 打进同一个应用。默认使用 Wails 独立窗口，点开收藏时交给系统浏览器。Windows 需要 WebView2，macOS 使用系统 WebKit，Ubuntu 用 `apt` 安装 DEB 时会一并安装 WebKitGTK。
+
+| 想怎样使用 | 怎样启动 |
+| --- | --- |
+| 在独立窗口里管理收藏 | 直接打开应用，默认 `desktop.mode=webview` |
+| 和其他标签页放在一起 | 在托盘选择「在浏览器中打开」，或设置 `desktop.mode=browser`。OIDC 登录自动选用系统浏览器 |
+| 只在本机启动服务 | 给桌面程序加 `--no-browser`，访问 [127.0.0.1:18760](http://127.0.0.1:18760/) |
+| 电脑和手机访问同一个服务 | 使用 [Docker 部署](#quick)，配置 HTTPS 和登录保护。服务器无需图形环境 |
+
+这些本地入口共用同一份配置和收藏，浏览器与独立窗口分别登录。想独立运行前端和 API，见[本地开发](#dev)。
 
 > [!IMPORTANT]
 > 首次登录用 **`admin` / `123456`**，请立即在「账号与退出」修改密码。默认仅监听本机，请勿转发端口。Windows 版未签名，macOS 版采用本地签名且未经 Apple 公证，系统可能提示未知来源或阻止启动。

@@ -12,7 +12,7 @@
 
 | 入口 | 启动与数据 | 登录边界 |
 | --- | --- | --- |
-| 桌面版 | [desktop/main.go](desktop/main.go) 内嵌 `desktop/dist`，仅监听 `127.0.0.1:18760`，默认 SQLite | `auth.mode=local` 初始化本地管理员，`oidc` 使用内置客户端。配置错误时必须拒绝启动 |
+| 桌面版 | [desktop/main.go](desktop/main.go) 内嵌 `desktop/dist`，仅监听 `127.0.0.1:18760`，默认 SQLite。[Wails 窗口](desktop/tray.go) 可切换系统浏览器，`--no-browser` 跳过图形入口 | `auth.mode=local` 初始化本地管理员，`oidc` 使用内置客户端和系统浏览器。配置错误时必须拒绝启动 |
 | Docker / 独立 API | [compose.yaml](compose.yaml) 用 Nginx 提供前端，代理到 [Go 服务](main.go)。Compose 入口默认 `127.0.0.1:8088`，API 默认 8080 | `AUTH_MODE=personal` 默认免登录，`external` 调用回环验证服务。对外开放前配置 HTTPS 与鉴权 |
 | GitHub Pages | 构建时 `VITE_DEMO=true`，用 [演示数据](web/src/catalog/demo.ts) 和浏览器 localStorage | 无服务端登录、网页解析或远程检索。打包桌面版时明确关闭演示模式 |
 
@@ -55,7 +55,7 @@ MOCHI_PORT=18088 docker compose -p mochi-check stop
 | --- | --- |
 | API 或前端 | 参照 [Verify](.github/workflows/verify.yml) 核对 OpenAPI 类型、前端构建、Go 静态检查，并运行相应浏览器场景 |
 | 数据库 | 在对应的隔离 SQLite、MySQL 或 PostgreSQL 上检查真实持久化、更新冲突和搜索结果 |
-| 桌面打包 | 按 [构建说明](docs/desktop.md#build) 先构建前端，再打包。用 [desktop/journey.mjs](desktop/journey.mjs) 验证首次启动、登录、改密、重启、读回和退出 |
+| 桌面打包 | 按 [构建说明](docs/desktop.md#build) 先构建前端，再打包。用 [desktop/journey.mjs](desktop/journey.mjs) 验证发布包登录、改密、重启、读回和退出，再用 [desktop/window.mjs](desktop/window.mjs) 验证系统 WebView。Wails 依赖留在桌面模块，服务端不依赖图形库 |
 | OIDC | 参照 [接入说明](deploy/oidc/README.md) 使用隔离身份平台完成回调、受保护读写、撤销及重新授权，检查撤销后下一次访问是否返回 401 |
 
 编译或静态检查通过不代表业务流程已验证。缺少真实依赖时，明确标注受阻环节，不用模拟结果代替。

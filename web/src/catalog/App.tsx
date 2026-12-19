@@ -109,9 +109,15 @@ export function App() {
     if (remove || !i.Version) reset();
   }
   function download() {
+    const json = JSON.stringify(items, null, 2);
+    const request = new CustomEvent("mochi:export", {
+      cancelable: true,
+      detail: json,
+    });
+    if (!window.dispatchEvent(request)) return;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
-      new Blob([JSON.stringify(items, null, 2)], { type: "application/json" }),
+      new Blob([json], { type: "application/json" }),
     );
     a.download = "mochidock.json";
     a.click();

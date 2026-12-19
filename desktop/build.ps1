@@ -12,9 +12,9 @@ try {
     npm ci --prefix ../web
     npm run build --prefix ../web -- --outDir ../desktop/dist --emptyOutDir
     windres -i app.rc -O coff -o icon_windows_amd64.syso
-    go vet ./...
+    go vet -tags production ./...
     $output = 'MochiDock-windows-amd64.exe'
-    go build -mod=readonly -trimpath -ldflags '-s -w -H=windowsgui -extldflags=-static' -o $output .
+    go build -tags production -mod=readonly -trimpath -ldflags '-s -w -H=windowsgui -extldflags=-static' -o $output .
     $checksum = (Get-FileHash $output -Algorithm SHA256).Hash.ToLowerInvariant()
     Set-Content -Path "$output.sha256" -Value "$checksum  $output" -Encoding ascii
 } finally {
