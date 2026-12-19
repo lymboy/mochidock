@@ -9,10 +9,22 @@
     <img alt="Go and React" src="https://img.shields.io/badge/Go_+_React-TypeScript-6860ad?style=flat-square">
     <img alt="Docker" src="https://img.shields.io/badge/Docker-self--hosted-3186bc?style=flat-square">
   </p>
-  <p><a href="https://lymboy.github.io/mochidock/"><b>在线试用 ↗</b></a>　·　<a href="#quick">Docker 启动</a>　·　<a href="#storage">数据存储</a>　·　<a href="#dev">本地开发</a></p>
+  <p><a href="https://github.com/lymboy/mochidock/releases/latest"><b>下载桌面版 ↓</b></a>　·　<a href="https://lymboy.github.io/mochidock/">在线试用 ↗</a>　·　<a href="#quick">Docker 启动</a>　·　<a href="#storage">数据存储</a>　·　<a href="#dev">本地开发</a></p>
 </div>
 
 [![浅色方块视图，按分组浏览收藏的工具](docs/desktop.png)](https://lymboy.github.io/mochidock/)
+
+## 在自己的电脑上使用
+
+| 平台 | 下载 | 打开方式 |
+| --- | --- | --- |
+| Windows x64 | [单文件 EXE](https://github.com/lymboy/mochidock/releases/latest/download/MochiDock-windows-amd64.exe) | 双击运行 |
+| macOS 14+ · Apple Silicon 与 Intel | [通用应用 ZIP](https://github.com/lymboy/mochidock/releases/latest/download/MochiDock-macos-universal.zip) | 解压后打开 MochiDock.app |
+| Ubuntu 22.04+ · x64 | [桌面安装包 DEB](https://github.com/lymboy/mochidock/releases/latest/download/MochiDock-ubuntu-amd64.deb) | 安装后在应用菜单中打开麻薯屋 |
+
+桌面版内置 React 前端、Go 服务与 SQLite。启动后默认浏览器会打开本机登录页，无需安装 Docker、Node.js 或数据库。首次用 **`admin` / `123456`** 登录，请随即在「账号与退出」修改密码。关闭网页后，可从系统托盘或菜单栏再次打开、进入配置目录或退出程序。
+
+[配置文件与备份](docs/desktop.md) · [使用自己的 OIDC 登录](docs/desktop.md#oidc) · [构建与验证](docs/desktop.md#build)
 
 ## 一张卡片，收好一件事
 
@@ -109,7 +121,7 @@ docker compose up -d --build --wait
 打开 **[localhost:8088](http://localhost:8088)**。首次使用从空白收藏夹开始。Compose 只在本机发布前端端口，API 和 SQLite 数据卷保留在内部。已有源码时直接执行最后一行。可设置 `MOCHI_PORT` 更换端口。
 
 > [!IMPORTANT]
-> 默认的 `personal` 模式无需密码，适合本机自用。不要把该模式直接发布到公网。若需要登录，选择 [外部认证模式](docs/authentication.md)。项目不内置通用密码，不绑定具体身份平台。
+> Docker 默认的 `personal` 模式无需密码，适合本机自用。不要把该模式直接发布到公网。若需要统一登录，选择 [外部认证模式](docs/authentication.md)。桌面版的本地账号只用于桌面版。
 
 <details>
 <summary><b>从单镜像部署升级</b></summary>

@@ -80,7 +80,7 @@ jobs:
           ditto -xk "$RUNNER_TEMP/release/MochiDock-macos-universal.zip" "$RUNNER_TEMP/installed"
           bundle="$RUNNER_TEMP/installed/MochiDock.app"
           codesign --verify --strict "$bundle"
-          lipo -verify_arch arm64 x86_64 "$bundle/Contents/MacOS/MochiDock"
+          lipo "$bundle/Contents/MacOS/MochiDock" -verify_arch arm64 x86_64
           node desktop/journey.mjs "$bundle/Contents/MacOS/MochiDock" "$RUNNER_TEMP"
       - uses: actions/upload-artifact@v7
         with:
