@@ -13,6 +13,8 @@ type Document struct {
 }
 
 type Item struct {
+	Space                                     string   `json:",omitempty"`
+	Parents                                   []string `json:",omitempty"`
 	ID, Name, Description, Group, Logo, Notes string
 	Tags                                      []string
 	Links                                     []Link
@@ -30,6 +32,9 @@ var uuid = regexp.MustCompile("^[a-f0-9-]{36}$")
 var image = regexp.MustCompile("^data:image/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$")
 
 func (i Item) Valid() bool {
+	if len(i.Parents) > 0 && (i.Group == "" || !ValidPath(i.Path())) {
+		return false
+	}
 	if !uuid.MatchString(i.ID) || strings.TrimSpace(i.Name) == "" || len(i.Links) == 0 || i.Tags == nil || i.Docs == nil {
 		return false
 	}

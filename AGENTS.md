@@ -23,6 +23,7 @@
 | 功能 | 代码入口 | 维护要点 |
 | --- | --- | --- |
 | 首页与卡片 | [App.tsx](web/src/catalog/App.tsx)、[ResourceCard.tsx](web/src/catalog/ResourceCard.tsx)、[useResourcePopover.ts](web/src/catalog/useResourcePopover.ts) | 方块、平铺、列表都要能打开多环境链接。覆盖鼠标悬停、键盘操作、手机点按与关闭 |
+| 工作空间与书签 | [目录与迁移](web/src/library/)、[事务](internal/storage/library.go)、[归属规则](internal/catalog/library.go) | 旧资源归入默认空间，Group 表示末级目录。读写按账号隔离，归档只控制展示。预览后的批量写入核对整库版本，遇到冲突全部回滚。同步检查演示版与桌面导出 |
 | 新增与编辑 | [Editor.tsx](web/src/catalog/Editor.tsx)、[useResourceDraft.ts](web/src/catalog/useResourceDraft.ts)、[metadata](internal/metadata/) | 首地址自动解析，优先网页元数据。仅缺标题或简介时尝试可选 AI 补全。保留手动输入，丢弃旧网址的迟到响应 |
 | 全文搜索 | [浏览器搜索](web/src/search/)、[Go 搜索](internal/search/index.go)、[索引缓存](internal/storage/search.go) | 同时搜功能和内容。修改匹配规则时同步两端，覆盖已保存的文档正文、字段权重、跨账号隔离和版本更新 |
 | API 与数据 | [接口契约](api/openapi.yaml)、[前端请求](web/src/api/client.ts)、[路由](internal/transport/server.go)、[存储](internal/storage/catalog.go) | 保持相对路径和 `X-Mochi` 请求头，写入保留版本冲突检查。更新契约后重新生成类型 |
@@ -30,7 +31,7 @@
 
 ### 保持数据和凭据隔离
 
-- 个人收藏在 `resources`，本地密码哈希在 `mochidock_local_account`，外部账号收藏在 `mochidock_account_resources`。切换模式不会自动迁移数据。不要把旧库交给首个登录用户。
+- 工作空间、空目录和版本存放在 `mochidock_libraries`。个人收藏在 `resources`，本地密码哈希在 `mochidock_local_account`，外部账号收藏在 `mochidock_account_resources`。切换模式不会自动迁移数据。不要把旧库交给首个登录用户。
 - 这是公开仓库。个人域名、生产回调、密钥、Cookie、数据库快照和私有服务地址留在部署环境。文档与截图使用公开示例和保留域名。不要把特定 Java 服务或模型供应商写死进客户端。
 - 网页抓取只访问允许的公开目标，每次重定向重新检查。保留超时、响应体上限和单次使用的 AI 凭证。不要向生成服务发送私有笔记或用户登录态。
 - 临时验证资料放在已忽略的 `.agent-work/`。公开截图放在 [docs/showcase](docs/showcase/)，提交前检查图片、配置与暂存区。
@@ -46,6 +47,7 @@ MOCHI_PORT=18088 docker compose -p mochi-check up -d --build --wait
 node web/journey.mjs http://127.0.0.1:18088/
 node web/hover.mjs http://127.0.0.1:18088/
 node web/search.mjs http://127.0.0.1:18088/
+node web/library.mjs http://127.0.0.1:18088/
 MOCHI_PORT=18088 docker compose -p mochi-check stop
 ```
 

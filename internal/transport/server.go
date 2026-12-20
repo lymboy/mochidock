@@ -32,7 +32,11 @@ func Handler(store *storage.Store, host string, identity Identity, preview *meta
 	}
 	authenticated := func(fn func(http.ResponseWriter, *http.Request, string)) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
-			r.Body = http.MaxBytesReader(w, r.Body, 512<<10)
+			size := int64(512 << 10)
+			if r.URL.Path == "/api/library" {
+				size = 32 << 20
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, size)
 			var owner string
 			if identity != nil {
 				var ok bool
@@ -53,6 +57,8 @@ func Handler(store *storage.Store, host string, identity Identity, preview *meta
 			result(w, err)
 		})
 	}
+	mux.HandleFunc("GET /api/library", protect(snapshot))
+	mux.HandleFunc("PUT /api/library", protect(apply))
 	mux.HandleFunc("GET /api/items", protect(list))
 	mux.HandleFunc("POST /api/search", protect(searchCollection))
 	mux.HandleFunc("PUT /api/items", protect(save))

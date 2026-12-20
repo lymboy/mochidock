@@ -37,6 +37,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Account snapshot including archived spaces and their resources. */
+        get: operations["readLibrary"];
+        /** @description Replace space metadata at the observed revision and atomically upsert only supplied resources. At most 20000 items and 32 MiB per request. */
+        put: operations["updateLibrary"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items": {
         parameters: {
             query?: never;
@@ -153,7 +171,21 @@ export interface components {
             }[];
             total: number;
         };
+        Workspace: {
+            ID: string;
+            Name: string;
+            Archived: boolean;
+            Folders: string[][];
+        };
+        Library: {
+            Version: number;
+            Spaces: components["schemas"]["Workspace"][];
+            Items: components["schemas"]["Item"][];
+        };
         Item: {
+            /** @description Omitted for legacy default workspace */
+            Space?: string;
+            Parents?: string[];
             /** Format: uuid */
             ID: string;
             Name: string;
@@ -219,6 +251,12 @@ export interface operations {
                 "application/json": {
                     /** @description Up to 12 whitespace-separated terms */
                     query: string;
+                    space?: string;
+                    /** @default false */
+                    archived?: boolean;
+                    folder?: string[];
+                    /** @default false */
+                    direct?: boolean;
                     /** @default 20 */
                     limit?: number;
                 };
@@ -233,6 +271,59 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SearchResults"];
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    readLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current library */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Library"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Library"];
+            };
+        };
+        responses: {
+            /** @description New library revision */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number;
+                };
+            };
+            /** @description Stale revision */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };

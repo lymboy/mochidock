@@ -48,3 +48,4 @@ jobs:
           node web/journey.mjs http://127.0.0.1:8088/
           node web/hover.mjs http://127.0.0.1:8088/
           node web/search.mjs http://127.0.0.1:8088/
+          node web/library.mjs http://127.0.0.1:8088/

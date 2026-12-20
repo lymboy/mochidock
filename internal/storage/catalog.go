@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"time"
 
 	_ "github.com/go-sql-driver/mysql"
 	_ "github.com/lib/pq"
@@ -54,6 +53,10 @@ func Open(ctx context.Context, driver, dsn string, scoped bool) (*Store, error) 
 	}
 	db.SetMaxOpenConns(4)
 	store := &Store{db: db, postgres: driver == "postgres", scoped: scoped}
+	if err = store.ensureLibrary(ctx, column); err != nil {
+		db.Close()
+		return nil, err
+	}
 	// Preserve legacy personal collections. Never attach them to a first visitor.
 	ddl := "CREATE TABLE IF NOT EXISTS resources (id VARCHAR(36) PRIMARY KEY, version INTEGER NOT NULL, body " + column + " NOT NULL, created BIGINT NOT NULL)"
 	if scoped {
@@ -100,7 +103,10 @@ func (s *Store) For(owner string) (Collection, error) {
 	return Collection{}, errors.New("invalid collection scope")
 }
 func (c Collection) List(ctx context.Context) ([]json.RawMessage, error) {
-	rows, err := c.store.db.QueryContext(ctx, c.store.bind("SELECT body FROM "+c.table+" WHERE "+c.where+" ORDER BY created DESC"), c.args...)
+	return c.list(ctx, c.store.db)
+}
+func (c Collection) list(ctx context.Context, db reader) ([]json.RawMessage, error) {
+	rows, err := db.QueryContext(ctx, c.store.bind("SELECT body FROM "+c.table+" WHERE "+c.where+" ORDER BY created DESC"), c.args...)
 	if err != nil {
 		return nil, err
 	}
@@ -116,40 +122,14 @@ func (c Collection) List(ctx context.Context) ([]json.RawMessage, error) {
 	return out, rows.Err()
 }
 func (c Collection) Save(ctx context.Context, item catalog.Item) (catalog.Item, error) {
-	item.Version++
-	b, err := json.Marshal(item)
-	if err != nil {
-		return item, err
-	}
-	if item.Version == 1 {
-		fields, values := "id,version,body,created", "?,?,?,?"
-		if c.store.scoped {
-			fields = "owner_id," + fields
-			values = "?," + values
-		}
-		_, err = c.store.db.ExecContext(ctx, c.store.bind("INSERT INTO "+c.table+" ("+fields+") VALUES ("+values+")"), append(c.args, item.ID, 1, string(b), time.Now().UnixNano())...)
-	} else {
-		err = c.change(ctx, "UPDATE "+c.table+" SET body=?,version=?", item.ID, item.Version-1, string(b), item.Version)
-	}
-	return item, err
+	changes := []catalog.Item{item}
+	err := c.write(ctx, nil, changes, nil)
+	return changes[0], err
 }
 func (c Collection) Delete(ctx context.Context, id string, version int) error {
-	return c.change(ctx, "DELETE FROM "+c.table, id, version)
-}
-func (c Collection) change(ctx context.Context, query, id string, version int, args ...any) error {
-	args = append(args, c.args...)
-	result, err := c.store.db.ExecContext(ctx, c.store.bind(query+" WHERE "+c.where+" AND id=? AND version=?"), append(args, id, version)...)
-	if err != nil {
-		return err
-	}
-	n, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if n != 1 {
-		return ErrConflict
-	}
-	return nil
+	return c.write(ctx, nil, nil, func(tx *sql.Tx) error {
+		return c.change(ctx, tx, "DELETE FROM "+c.table, id, version)
+	})
 }
 
 func (s *Store) Ping(ctx context.Context) error { return s.db.PingContext(ctx) }

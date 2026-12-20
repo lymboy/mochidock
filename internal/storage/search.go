@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"sync"
 
 	"github.com/lymboy/mochidock/internal/catalog"
@@ -129,10 +130,32 @@ func (c Collection) loadIndex(ctx context.Context) (*snapshot, error) {
 	return index, nil
 }
 
-func (c Collection) Search(ctx context.Context, query string, limit int) (search.Results, error) {
+type Scope struct {
+	Space    string   `json:"space"`
+	Archived bool     `json:"archived"`
+	Folder   []string `json:"folder"`
+	Direct   bool     `json:"direct"`
+}
+
+func (c Collection) Search(ctx context.Context, query string, limit int, scope Scope) (search.Results, error) {
 	index, err := c.loadIndex(ctx)
 	if err != nil {
 		return search.Results{}, err
 	}
-	return search.Find(ctx, index.entries, query, limit, c.store.scoped)
+	l, err := c.library(ctx, c.store.db)
+	if err != nil {
+		return search.Results{}, err
+	}
+	allowed := map[string]bool{}
+	for _, s := range l.Spaces {
+		allowed[s.ID] = (scope.Space == "" || scope.Space == s.ID) && (!s.Archived || scope.Archived)
+	}
+	entries := make([]search.Entry, 0, len(index.entries))
+	for _, e := range index.entries {
+		n := len(scope.Folder)
+		if allowed[e.Workspace] && len(e.Path) >= n && (!scope.Direct || len(e.Path) == n) && slices.Equal(e.Path[:n], scope.Folder) {
+			entries = append(entries, e)
+		}
+	}
+	return search.Find(ctx, entries, query, limit, c.store.scoped)
 }

@@ -1,3 +1,4 @@
+import { dragType } from "../library/Directory";
 import { useResourcePopover } from "./useResourcePopover";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import {
@@ -21,6 +22,10 @@ const go = (l: Link) => (
 );
 export function ResourceCard({
   item: i,
+  location,
+  movable,
+  selected,
+  toggle,
   open,
   commit,
   error,
@@ -29,6 +34,10 @@ export function ResourceCard({
   show,
 }: {
   item: Item;
+  location: string;
+  movable: boolean;
+  selected?: boolean;
+  toggle: () => void;
   open: (item: Item) => void;
   commit: (item: Item) => Promise<void>;
   error: (message: string) => void;
@@ -42,9 +51,17 @@ export function ResourceCard({
   return (
     <article
       ref={pop.card}
-      data-open={active}
+      draggable={movable}
+      onDragStart={(e) => {
+        if (!movable) return;
+        pop.dismiss();
+        e.dataTransfer.setData(dragType, i.ID);
+        e.dataTransfer.effectAllowed = "move";
+      }}
+      data-open={active && selected === undefined}
+      data-selected={selected}
       onPointerEnter={(e) => {
-        if (e.pointerType === "mouse") pop.enter();
+        if (selected === undefined && e.pointerType === "mouse") pop.enter();
       }}
       onPointerLeave={(e) => {
         if (e.pointerType === "mouse") pop.leave();
@@ -53,6 +70,16 @@ export function ResourceCard({
         if (!e.currentTarget.contains(e.relatedTarget)) pop.dismiss();
       }}
     >
+      {selected !== undefined && (
+        <button
+          className="mark-item"
+          aria-label={"选择 " + i.Name}
+          aria-pressed={selected}
+          onClick={toggle}
+        >
+          {selected ? "✓" : ""}
+        </button>
+      )}
       <div className="top">
         <a
           className="name"
@@ -101,7 +128,9 @@ export function ResourceCard({
           onClick={pop.toggle}
         >
           <Folder />
-          {i.Group || "未分组"}
+          <span className="card-path" title={location}>
+            {location || "未分组"}
+          </span>
           <ChevronDown />
         </button>
         {go(i.Links[0])}

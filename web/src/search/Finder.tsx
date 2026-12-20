@@ -14,7 +14,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { remote, type Results } from "../api/client";
+import { remote, type Scope, type Results } from "../api/client";
 import { demo } from "../../store";
 import { fold, type Action, type Hit } from "./local";
 import "./finder.css";
@@ -55,6 +55,8 @@ export function Finder({
   q,
   query,
   local,
+  scope,
+  origin,
   run,
   read,
   ready,
@@ -63,6 +65,8 @@ export function Finder({
   q: string;
   query: (s: string) => void;
   local: Results;
+  scope: Scope;
+  origin: (id: string) => string;
   run: (a: Action) => void;
   read: (hit: Hit) => void;
   ready: boolean;
@@ -81,7 +85,7 @@ export function Finder({
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const result = await remote.search(q, controller.signal);
+        const result = await remote.search(q, controller.signal, scope);
         if (!controller.signal.aborted) setResponse({ local, result });
       } catch {
         if (!controller.signal.aborted) setResponse({ local });
@@ -91,7 +95,7 @@ export function Finder({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [active, q, local, invalid]);
+  }, [active, q, local, invalid, scope]);
   useEffect(() => {
     const dismiss = (e: PointerEvent) => {
       if (!root.current?.contains(e.target as Node)) focus(false);
@@ -110,7 +114,7 @@ export function Finder({
     })),
     ...results.matches.slice(0, 20).map((hit) => ({
       title: hit.title,
-      subtitle: hit.field + " · " + hit.snippet,
+      subtitle: origin(hit.id) + hit.field + " · " + hit.snippet,
       icon: hit.document === undefined ? Layers : FileText,
       choose: () => read(hit),
     })),

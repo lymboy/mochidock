@@ -30,7 +30,11 @@ const actions: [Action, string, string][] = [
   ["grid", "方块视图", "/grid 卡片 布局"],
   ["tiles", "平铺视图", "/tiles 布局"],
   ["list", "列表视图", "/list 布局"],
-  ["export", "导出 JSON", "/export 备份 数据 下载"],
+  [
+    "export",
+    "导入与导出",
+    "/export /import 备份 数据 下载 JSON HTML 书签 导出 JSON",
+  ],
   ["account", "账号与退出", "/account 注销 登录"],
 ];
 
@@ -45,7 +49,7 @@ export const index = (items: Item[]) =>
         field("文档正文", d.Body ?? "", 6, n),
         field("文档网址", d.URL, 2, n),
       ]),
-      field("分组", i.Group, 7),
+      field("分组", [...(i.Parents ?? []), i.Group].join(" / "), 7),
       ...i.Tags.map((t) => field("标签", t, 8)),
       field("描述", i.Description, 5),
       field("笔记", i.Notes, 6),
@@ -82,7 +86,8 @@ function rank(fields: Field[], terms: string[]) {
     best = fields[0];
   for (const term of terms) {
     let max = 0;
-    let winner = fields[0], position = 0;
+    let winner = fields[0],
+      position = 0;
     for (const f of fields) {
       const match = locate(f.text, term);
       if (!match) continue;

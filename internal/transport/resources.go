@@ -20,6 +20,22 @@ func respond(w http.ResponseWriter, value any, err error) error {
 	w.Header().Set("Content-Type", "application/json")
 	return json.NewEncoder(w).Encode(value)
 }
+func snapshot(w http.ResponseWriter, r *http.Request, c storage.Collection) error {
+	s, err := c.Snapshot(r.Context())
+	return respond(w, s, err)
+}
+func apply(w http.ResponseWriter, r *http.Request, c storage.Collection) error {
+	var data struct {
+		storage.Library
+		Items []catalog.Item
+	}
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if decoder.Decode(&data) != nil || decoder.Decode(new(any)) != io.EOF || data.Items == nil || len(data.Items) > 20000 {
+		return storage.ErrInvalid
+	}
+	return respond(w, data.Version+1, c.Apply(r.Context(), data.Library, data.Items))
+}
 func list(w http.ResponseWriter, r *http.Request, c storage.Collection) error {
 	items, err := c.List(r.Context())
 	return respond(w, items, err)
@@ -47,6 +63,8 @@ func result(w http.ResponseWriter, err error) {
 	switch {
 	case err == nil:
 		return
+	case errors.Is(err, storage.ErrInvalid):
+		http.Error(w, "invalid library", 400)
 	case errors.Is(err, storage.ErrConflict):
 		http.Error(w, "reload required", 409)
 	default:

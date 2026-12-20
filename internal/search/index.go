@@ -39,6 +39,8 @@ type field struct {
 }
 
 type Entry struct {
+	Workspace string
+	Path      []string
 	id, title string
 	version   int
 	fields    []field
@@ -60,14 +62,14 @@ func (e *Entry) add(name, raw string, weight int, doc *int) {
 }
 
 func Index(i catalog.Item) Entry {
-	e := Entry{id: i.ID, title: i.Name, version: i.Version}
+	e := Entry{Workspace: i.Workspace(), Path: i.Path(), id: i.ID, title: i.Name, version: i.Version}
 	e.add("名称", i.Name, 10, nil)
 	for n, d := range i.Docs {
 		e.add("文档标题", d.Label, 9, &n)
 		e.add("文档正文", d.Body, 6, &n)
 		e.add("文档网址", d.URL, 2, &n)
 	}
-	e.add("分组", i.Group, 7, nil)
+	e.add("分组", strings.Join(e.Path, " / "), 7, nil)
 	for _, t := range i.Tags {
 		e.add("标签", t, 8, nil)
 	}
@@ -191,7 +193,7 @@ var commands = []struct{ id, title, aliases string }{
 	{"grid", "方块视图", "/grid 卡片 布局"},
 	{"tiles", "平铺视图", "/tiles 布局"},
 	{"list", "列表视图", "/list 布局"},
-	{"export", "导出 JSON", "/export 备份 数据 下载"},
+	{"export", "导入与导出", "/export /import 备份 数据 下载 JSON HTML 书签 导出 JSON"},
 	{"account", "账号与退出", "/account 注销 登录"},
 }
 

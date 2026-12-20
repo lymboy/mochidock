@@ -1,20 +1,25 @@
 import { useEffect, useState, useRef } from "react";
 import { Plus, Trash2, X } from "lucide-react";
+import type { Library } from "../api/client";
+import { home, path, folders, label, pick, place } from "../library/tree";
 import type { Item } from "../../store";
 import { Logo } from "./Logo";
 import { useResourceDraft } from "./useResourceDraft";
 export function Editor({
   item,
-  groups,
+  lib,
   commit,
   close,
 }: {
   item: Item;
-  groups: string[];
+  lib: Library;
   commit: (i: Item, remove?: boolean) => Promise<void>;
   close: () => void;
 }) {
   const { item: i, patch, status, guideStatus, flush } = useResourceDraft(item);
+  const space = pick(lib.Spaces, home(i));
+  const dirs = folders(space, lib.Items);
+  const groups = dirs.filter((p) => p.length === 1).map((p) => p[0]);
   const [busy, wait] = useState(false),
     [msg, say] = useState(""),
     [deleting, confirm] = useState(false);
@@ -147,6 +152,7 @@ export function Editor({
               ...i,
               Name: i.Name.trim(),
               Group: i.Group.trim(),
+              Parents: i.Group.trim() ? i.Parents : [],
               Tags: [...new Set(i.Tags)],
             }),
           );
@@ -183,14 +189,55 @@ export function Editor({
               onChange={(e) => patch({ Description: e.target.value })}
             />
           </label>
+          {(lib.Spaces.length > 1 || dirs.length > 0) && (
+            <div className="row destination-select">
+              {lib.Spaces.length > 1 && (
+                <label>
+                  工作空间
+                  <select
+                    value={space.ID}
+                    onChange={(e) => patch(place(i, e.target.value, []))}
+                  >
+                    {lib.Spaces.filter(
+                      (s) => !s.Archived || s.ID === space.ID,
+                    ).map((s) => (
+                      <option key={s.ID} value={s.ID}>
+                        {s.Name}
+                        {s.Archived ? "（已归档）" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {dirs.length > 0 && (
+                <label>
+                  已有目录
+                  <select
+                    value={JSON.stringify(path(i))}
+                    onChange={(e) =>
+                      patch(place(i, space.ID, JSON.parse(e.target.value)))
+                    }
+                  >
+                    {[[], ...dirs].map((p) => (
+                      <option key={JSON.stringify(p)} value={JSON.stringify(p)}>
+                        {label(p)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+          )}
           <div className="row">
             <label>
-              分组
+              文件夹
               <input
                 list="groups"
                 value={i.Group}
                 placeholder="选择或新建"
-                onChange={(e) => patch({ Group: e.target.value })}
+                onChange={(e) =>
+                  patch({ Group: e.target.value, Parents: i.Parents ?? [] })
+                }
               />
             </label>
             <datalist id="groups">

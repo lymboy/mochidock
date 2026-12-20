@@ -31,18 +31,22 @@ func nativeHandler(key string) func(application.Window, string, *application.Ori
 				showError("无法打开链接，请复制网址后在浏览器打开。")
 			}
 		case "export":
-			if !strings.HasPrefix(req.Value, "[") || !json.Valid([]byte(req.Value)) {
+			if !json.Valid([]byte(req.Value)) {
 				return
 			}
-			go saveJSON(window, req.Value)
+			go saveExport(window, req.Value, "json")
+		case "bookmarks":
+			if strings.HasPrefix(req.Value, "<!DOCTYPE NETSCAPE-Bookmark-file-1>") {
+				go saveExport(window, req.Value, "html")
+			}
 		}
 	}
 }
 
 // The renderer cannot choose a filesystem path or overwrite an existing file.
-func saveJSON(window application.Window, data string) {
+func saveExport(window application.Window, data, format string) {
 	name, err := application.Get().Dialog.SaveFile().AttachToWindow(window).
-		SetFilename("mochidock.json").AddFilter("JSON", "*.json").PromptForSingleSelection()
+		SetFilename("mochidock."+format).AddFilter(strings.ToUpper(format), "*."+format).PromptForSingleSelection()
 	if err != nil {
 		showError("无法打开保存对话框。")
 		return
@@ -50,8 +54,8 @@ func saveJSON(window application.Window, data string) {
 	if name == "" {
 		return
 	}
-	if !strings.HasSuffix(strings.ToLower(name), ".json") {
-		name += ".json"
+	if !strings.HasSuffix(strings.ToLower(name), "."+format) {
+		name += "." + format
 	}
 	file, err := os.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {

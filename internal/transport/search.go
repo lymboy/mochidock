@@ -12,10 +12,11 @@ import (
 
 func searchCollection(w http.ResponseWriter, r *http.Request, c storage.Collection) error {
 	request := struct {
+		storage.Scope
 		Query string `json:"query"`
 		Limit int    `json:"limit"`
 	}{Limit: 20}
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 128<<10))
 	decoder.DisallowUnknownFields()
 	if decoder.Decode(&request) != nil || decoder.Decode(new(any)) != io.EOF ||
 		request.Limit < 1 || request.Limit > 100 || strings.TrimSpace(request.Query) == "" ||
@@ -23,6 +24,6 @@ func searchCollection(w http.ResponseWriter, r *http.Request, c storage.Collecti
 		http.Error(w, "invalid search", http.StatusBadRequest)
 		return nil
 	}
-	matches, err := c.Search(r.Context(), request.Query, request.Limit)
+	matches, err := c.Search(r.Context(), request.Query, request.Limit, request.Scope)
 	return respond(w, matches, err)
 }

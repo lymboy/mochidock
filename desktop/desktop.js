@@ -21,6 +21,6 @@
   document.addEventListener("drop", (event) => event.preventDefault());
   window.addEventListener("mochi:export", (event) => {
     event.preventDefault();
-    send("export", event.detail);
+    send(event.detail.format === "html" ? "bookmarks" : "export", event.detail.data);
   });
 })();

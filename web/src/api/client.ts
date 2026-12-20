@@ -1,6 +1,14 @@
 import type { components } from "./schema";
 
 type Schemas = components["schemas"];
+export type Library = Schemas["Library"];
+export type Space = Schemas["Workspace"];
+export type Scope = {
+  space: string;
+  folder: string[];
+  direct: boolean;
+  archived: boolean;
+};
 export type Item = Schemas["Item"];
 export type Link = Schemas["Link"];
 export type Session = Schemas["Session"];
@@ -35,6 +43,8 @@ async function request<T>(
     throw Error("登录已过期，请重新登录");
   }
   if (!response.ok) {
+    if (response.status === 413) throw Error("文件超过服务器限制，请分批导入");
+    if (response.status === 400) throw Error("请检查资源地址、目录和文件格式");
     if (response.status === 409) throw Error("内容有更新，请刷新后重试");
     if (response.status === 429) throw Error("请求较多，请稍后再试");
     if (response.status === 503) throw Error("服务暂时不可用，请稍后重试");
@@ -55,8 +65,16 @@ export async function session() {
   return account;
 }
 export const remote = {
-  search: (query: string, signal: AbortSignal) =>
-    request<Results>("search", "POST", JSON.stringify({ query }), signal),
+  library: () => request<Library>("library"),
+  apply: (data: Library) =>
+    request<number>("library", "PUT", JSON.stringify(data)),
+  search: (query: string, signal: AbortSignal, scope: Scope) =>
+    request<Results>(
+      "search",
+      "POST",
+      JSON.stringify({ query, ...scope }),
+      signal,
+    ),
   list: () => request<Item[]>("items"),
   save: (i: Item, remove = false) =>
     remove
