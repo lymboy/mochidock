@@ -5,7 +5,7 @@
 ## 打开应用
 
 - **Windows x64**　双击 `MochiDock-windows-amd64.exe`，任务栏通知区域会出现兔子图标。程序可以放在任意目录。独立窗口需要 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
-- **macOS 14 及以上**　解压 ZIP，把 `MochiDock.app` 移到「应用程序」。菜单栏提供打开、查看配置目录与退出操作。通用包内含 arm64 和 x86_64。
+- **macOS 14 及以上**　解压 ZIP，把 `MochiDock.app` 移到「应用程序」。独立窗口将原生红黄绿按钮和导航放在同一行，可从导航空白处拖动窗口。登录和账号页可拖动卡片外的背景。系统菜单栏提供打开、查看配置目录与退出操作。通用包内含 arm64 和 x86_64。
 - **Ubuntu 22.04 及以上的 x64 桌面**　在下载目录执行 `sudo apt install ./MochiDock-ubuntu-amd64.deb`，安装后以普通用户从应用菜单启动。托盘需要桌面环境支持 AppIndicator。也可运行 `mochidock --no-browser` 手动访问服务，按 Ctrl+C 退出。
 
 桌面程序仅监听本机的 `127.0.0.1`，默认地址为 <http://127.0.0.1:18760/>。网页由应用自身提供，无需联网即可管理 SQLite 收藏。解析外部网站、加载远程 Logo、连接身份提供方等功能需要对应的网络连接。

@@ -15,6 +15,9 @@ import (
 //go:embed bunny.png
 var trayPNG []byte
 
+//go:embed mac-window.js
+var macWindowScript string
+
 type desktopShell struct {
 	app   *application.App
 	index []byte
@@ -51,10 +54,17 @@ func (s *desktopShell) run(ctx context.Context, c config) error {
 	browse := func() { open(c.origin + "/") }
 	show := browse
 	if c.webview {
-		window := app.Window.NewWithOptions(application.WebviewWindowOptions{
+		options := application.WebviewWindowOptions{
 			Title: "MochiDock · 麻薯屋", URL: c.origin + "/",
 			Width: 1120, Height: 760, MinWidth: 360, MinHeight: 480, Hidden: !c.autoOpen,
-		})
+		}
+		if runtime.GOOS == "darwin" {
+			// Keep native traffic lights, resizing and fullscreen. Inject only
+			// into this WebView, including the login and account documents.
+			options.Mac.TitleBar = application.MacTitleBarHiddenInsetUnified
+			options.JS = macWindowScript
+		}
+		window := app.Window.NewWithOptions(options)
 		show = func() { window.Show(); window.Focus() }
 	} else if c.autoOpen {
 		go browse()
