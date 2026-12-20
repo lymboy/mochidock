@@ -40,7 +40,7 @@ case "$(uname -s)" in
   install -m 644 bunny.png "$pkg/usr/share/icons/hicolor/256x256/apps/mochidock.png"
   cat > "$pkg/DEBIAN/control" <<CONTROL
 Package: mochidock
-Version: 0.3.0
+Version: 0.4.0
 Architecture: $arch
 Section: utils
 Priority: optional

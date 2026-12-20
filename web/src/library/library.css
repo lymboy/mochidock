@@ -270,9 +270,67 @@ button:disabled {
   width: 28px;
   color: var(--rose);
 }
-.book-file input {
-  max-width: 100%;
+.shelf .book-file[hidden] {
+  display: none;
+}
+.book-file {
+  position: relative;
+}
+.book-file > * {
+  pointer-events: none;
+}
+.shelf .book-file input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
   cursor: pointer;
+  pointer-events: auto;
+}
+.shelf .book-file:is([data-over="true"], :hover, :focus-within) {
+  border-color: var(--rose);
+  background: var(--pink);
+}
+.local-profiles,
+.profile-list {
+  display: grid;
+  gap: 8px;
+}
+.local-profiles .line {
+  border-bottom: 0;
+}
+.profile-list {
+  max-height: 204px;
+  overflow-y: auto;
+}
+.profile-list button {
+  justify-content: flex-start;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  gap: 10px;
+}
+.profile-list button:is(:hover, :focus-visible) {
+  background: var(--pink);
+  border-color: var(--rose);
+}
+.profile-list svg {
+  color: var(--rose);
+}
+.profile-list span {
+  text-align: left;
+  font-size: 13px;
+  color: var(--soft);
+  flex: 1;
+}
+.chosen-source strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.chosen-source button {
+  flex: none;
+  color: var(--rose);
 }
 .import-preview {
   padding: 14px;

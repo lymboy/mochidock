@@ -5,7 +5,7 @@ import { empty, home, path, pick, place, unique } from "./tree";
 export type Archive = { format: "mochidock/1"; spaces: Space[]; items: Item[] };
 export type Source = Archive & {
   skipped: number;
-  kind: "HTML" | "JSON" | "备份";
+  kind: "HTML" | "JSON" | "备份" | "浏览器书签";
 };
 const str = (x: unknown): x is string => typeof x === "string";
 const text = (x: unknown): x is string => str(x) && !!x.trim();
@@ -65,6 +65,63 @@ function validate(i: Item) {
     )
   );
 }
+// Shared by the local WebView bridge and manually chosen Chromium files.
+// Only URL, title and folder hierarchy are carried into the import preview.
+export function chromiumBookmarks(data: unknown): Source {
+  const source: Source = {
+    kind: "浏览器书签",
+    format: "mochidock/1",
+    spaces: empty().Spaces,
+    items: [],
+    skipped: 0,
+  };
+  const record = (x: unknown): x is Record<string, unknown> =>
+    typeof x === "object" && x !== null && !Array.isArray(x);
+  const invalid = () => new Error("无法识别浏览器书签，请改用导出的 HTML 文件");
+  if (!record(data) || !record(data.roots)) throw invalid();
+  function visit(node: unknown, parent: string[], rootLabel?: string) {
+    if (!record(node)) throw invalid();
+    if (node.type === "url" && !rootLabel) {
+      const address = str(node.url) && url(node.url);
+      if (!address) {
+        source.skipped++;
+        return;
+      }
+      source.items.push(
+        place(
+          {
+            ...blank(),
+            Name: text(node.name) ? node.name.trim() : address.hostname,
+            Links: [{ Label: "默认", URL: address.href }],
+          },
+          "default",
+          parent,
+        ),
+      );
+      return;
+    }
+    if (node.type !== "folder" || !Array.isArray(node.children))
+      throw invalid();
+    if (rootLabel && !node.children.length) return;
+    const name = text(node.name)
+      ? node.name.trim()
+      : rootLabel || "未命名文件夹";
+    const next = [...parent, name];
+    if (!validPath(next)) throw Error("文件夹名称太长或深度超过 48 层");
+    source.spaces[0].Folders.push(next);
+    for (const child of node.children) visit(child, next);
+  }
+  for (const [key, label] of Object.entries({
+    bookmark_bar: "书签栏",
+    other: "其他书签",
+    synced: "移动设备书签",
+  })) {
+    if (Object.hasOwn(data.roots, key)) visit(data.roots[key], [], label);
+  }
+  if (!source.items.length) throw Error("这份资料中没有可导入的 HTTP(S) 书签");
+  return source;
+}
+
 export function parse(raw: string): Source {
   if (new Blob([raw]).size > 32 * 1024 * 1024)
     throw Error("文件超过 32 MiB，请分批导入");
@@ -80,11 +137,13 @@ export function parse(raw: string): Source {
     try {
       data = JSON.parse(raw.replace(/^\uFEFF/, ""));
     } catch {
-      throw Error("请使用书签 HTML 或麻薯屋 JSON");
+      throw Error("请选择书签 HTML、浏览器 Bookmarks 文件或麻薯屋 JSON");
     }
     if (Array.isArray(data)) {
       source.kind = "JSON";
       source.items = data;
+    } else if (data?.roots) {
+      return chromiumBookmarks(data);
     } else if (data?.format === "mochidock/1") {
       source.kind = "备份";
       source.spaces = data.spaces;

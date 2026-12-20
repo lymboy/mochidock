@@ -24,6 +24,7 @@
 | --- | --- | --- |
 | 首页与卡片 | [App.tsx](web/src/catalog/App.tsx)、[ResourceCard.tsx](web/src/catalog/ResourceCard.tsx)、[useResourcePopover.ts](web/src/catalog/useResourcePopover.ts) | 方块、平铺、列表都要能打开多环境链接。覆盖鼠标悬停、键盘操作、手机点按与关闭 |
 | 工作空间与书签 | [目录与迁移](web/src/library/)、[事务](internal/storage/library.go)、[归属规则](internal/catalog/library.go) | 旧资源归入默认空间，Group 表示末级目录。读写按账号隔离，归档只控制展示。预览后的批量写入核对整库版本，遇到冲突全部回滚。同步检查演示版与桌面导出 |
+| 本机书签 | [原生发现](desktop/bookmarks.go)、[Wails 桥接](desktop/desktop.js)、[来源选择](web/src/library/ImportSource.tsx) | 仅在独立窗口通过带随机密钥的消息发现资料。禁止增加可读本机书签的 HTTP 接口或接受调用方提供的本机路径。普通网页保留文件导入 |
 | 新增与编辑 | [Editor.tsx](web/src/catalog/Editor.tsx)、[useResourceDraft.ts](web/src/catalog/useResourceDraft.ts)、[metadata](internal/metadata/) | 首地址自动解析，优先网页元数据。仅缺标题或简介时尝试可选 AI 补全。保留手动输入，丢弃旧网址的迟到响应 |
 | 全文搜索 | [浏览器搜索](web/src/search/)、[Go 搜索](internal/search/index.go)、[索引缓存](internal/storage/search.go) | 同时搜功能和内容。修改匹配规则时同步两端，覆盖已保存的文档正文、字段权重、跨账号隔离和版本更新 |
 | API 与数据 | [接口契约](api/openapi.yaml)、[前端请求](web/src/api/client.ts)、[路由](internal/transport/server.go)、[存储](internal/storage/catalog.go) | 保持相对路径和 `X-Mochi` 请求头，写入保留版本冲突检查。更新契约后重新生成类型 |
@@ -57,6 +58,7 @@ MOCHI_PORT=18088 docker compose -p mochi-check stop
 | --- | --- |
 | API 或前端 | 参照 [Verify](.github/workflows/verify.yml) 核对 OpenAPI 类型、前端构建、Go 静态检查，并运行相应浏览器场景 |
 | 数据库 | 在对应的隔离 SQLite、MySQL 或 PostgreSQL 上检查真实持久化、更新冲突和搜索结果 |
+| 浏览器导入 | 前端构建到 `desktop/dist` 后，运行 `node desktop/bookmarks.mjs <临时目录>` 验证两份真实 Chrome 资料与原生窗口。追加程序路径验证离线文件和重复导入。避免使用个人浏览器资料 |
 | 桌面打包 | 按 [构建说明](docs/desktop.md#build) 先构建前端，再打包。用 [desktop/journey.mjs](desktop/journey.mjs) 验证发布包登录、改密、重启、读回和退出，再用 [desktop/window.mjs](desktop/window.mjs) 验证系统 WebView。Wails 依赖留在桌面模块，服务端不依赖图形库 |
 | OIDC | 参照 [接入说明](deploy/oidc/README.md) 使用隔离身份平台完成回调、受保护读写、撤销及重新授权，检查撤销后下一次访问是否返回 401 |
 

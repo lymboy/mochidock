@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { Download, Upload, FileUp } from "lucide-react";
+import { Download, Upload } from "lucide-react";
 import { Panel } from "../search/Panel";
 import { Destination, useTask } from "./Dialogs";
-import { bookmarks, download, parse, prepare, type Source } from "./transfer";
+import { ImportSource } from "./ImportSource";
+import { bookmarks, download, prepare, type Source } from "./transfer";
 import { type Apply, home, under, path, label, pick } from "./tree";
 import type { Library, Item, Space } from "../api/client";
 
@@ -39,6 +40,7 @@ export function Transfer({
   const [target, setTarget] = useState(initial);
   const [more, links] = useState(false),
     [sensitive, allow] = useState(false);
+  const [selected, setSelected] = useState("");
   const [file, load] = useState<Source>(),
     [restore, setRestore] = useState(false),
     [copies, copy] = useState(false);
@@ -215,36 +217,30 @@ export function Transfer({
           </>
         ) : (
           <>
-            <label className="book-file">
-              <FileUp />
-              选择浏览器书签 HTML 或麻薯屋 JSON
-              <input
-                type="file"
-                disabled={pending}
-                accept=".html,.htm,.json"
-                aria-label="选择导入文件"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (!f) return;
-                  e.target.value = "";
-                  load(undefined);
-                  run(async () => {
-                    if (f.size > 32 * 1024 * 1024)
-                      throw Error("文件超过 32 MiB");
-                    const source = parse(await f.text());
-                    load(source);
-                    setRestore(source.kind === "备份");
-                    copy(source.kind === "备份" && !lib.Items.length);
-                  });
-                }}
-              />
-            </label>
-            {!file && (
-              <small>
-                在 Chrome
-                书签管理器中选择「导出书签」，再选择导出的文件。预览在本机完成，确认后才会写入。
-              </small>
-            )}
+            <ImportSource
+              selected={selected}
+              pending={pending}
+              reset={() => {
+                say("");
+                load(undefined);
+                setSelected("");
+                setRestore(false);
+                copy(false);
+              }}
+              choose={(name, read) => {
+                load(undefined);
+                setSelected("");
+                setRestore(false);
+                copy(false);
+                run(async () => {
+                  const source = await read();
+                  load(source);
+                  setSelected(name);
+                  setRestore(source.kind === "备份");
+                  copy(source.kind === "备份" && !lib.Items.length);
+                });
+              }}
+            />
             {file?.kind === "备份" && (
               <label className="tick">
                 <input
@@ -255,7 +251,7 @@ export function Transfer({
                 按备份中的工作空间恢复，同名空间合并
               </label>
             )}
-            {!restore && destination()}
+            {file && !restore && destination()}
             {file && plan && (
               <>
                 <div className="import-preview">

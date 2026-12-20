@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -13,15 +14,21 @@ import (
 //go:embed desktop.js
 var nativeScript []byte
 
+var bookmarkCallback = regexp.MustCompile(`^mochiBookmarks_[0-9a-f-]{36}$`)
+
 // WebKit and WebView2 expose different frame metadata. Require the random
 // capability even on platforms where the frame origin is not available.
 func nativeHandler(key string) func(application.Window, string, *application.OriginInfo) {
 	return func(window application.Window, message string, _ *application.OriginInfo) {
-		var req struct{ Key, Action, Value string }
+		var req struct{ Key, Action, Value, Callback string }
 		if json.Unmarshal([]byte(message), &req) != nil || req.Key != key {
 			return
 		}
 		switch req.Action {
+		case "browser":
+			if bookmarkCallback.MatchString(req.Callback) {
+				go browserReply(window, req.Callback, req.Value)
+			}
 		case "open":
 			u, err := url.Parse(req.Value)
 			if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "https" && u.Scheme != "http") {
